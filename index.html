@@ -76,12 +76,11 @@ nav button.on{color:var(--ac)}nav svg{width:24px;height:24px}
 .pp-row{display:grid;grid-template-columns:6em minmax(0,1fr);font-size:11px;margin-left:10px;overflow-wrap:break-word}.pp-row span:first-child{font-weight:500;white-space:nowrap}
 .pp-sum{min-width:130px;font-size:11px}.pp-sum div{display:flex;justify-content:space-between;gap:16px;padding:1px 8px}.pp-sum b{font-weight:600}
 .pp-sum .tt{margin-top:8px;padding:6px 8px;background:var(--ink);color:#fff}
-.pp-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end;margin-top:28px}
+.pp-terms{margin-top:28px;max-width:60%}
 .pp-terms b{display:block;font-size:11px;font-weight:600;margin-bottom:2px}.pp-terms p{margin:0;font-size:10px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
-.pp-sig{border-top:2px solid var(--ink);margin-top:44px;padding-top:3px;text-align:center;font-size:11px}
 .paper button.s{box-shadow:none;background:#fff;color:var(--tx);border:1.5px dashed #999;border-radius:6px;padding:8px 12px;min-height:0;font-size:11px;font-weight:500;white-space:nowrap}
 .pp-note{margin-top:22px;text-align:center;font-size:11px;color:var(--mu)}
-@media (min-width:520px){.paper{padding:40px 36px 34px;font-size:13px}.paper h2.pp-title{font-size:46px}.pp-name{font-size:15px}.pp-tag,.pp-tbl,.pp-tbl th,.pp-row,.pp-sum,.pp-chip,.pp-sig,.pp-terms b{font-size:12px}.pp-terms p,.pp-note{font-size:11px}.pp-tbl td{padding:11px 10px}.pp-tbl th{padding:7px 10px}.pp-tbl th:first-child,.pp-tbl td:first-child{padding-left:12px}.pp-tbl th:last-child,.pp-tbl td:last-child{padding-right:12px}}
+@media (min-width:520px){.paper{padding:40px 36px 34px;font-size:13px}.paper h2.pp-title{font-size:46px}.pp-name{font-size:15px}.pp-tag,.pp-tbl,.pp-tbl th,.pp-row,.pp-sum,.pp-chip,.pp-terms b{font-size:12px}.pp-terms p,.pp-note{font-size:11px}.pp-tbl td{padding:11px 10px}.pp-tbl th{padding:7px 10px}.pp-tbl th:first-child,.pp-tbl td:first-child{padding-left:12px}.pp-tbl th:last-child,.pp-tbl td:last-child{padding-right:12px}}
 @media print{@page{size:A4;margin:12mm}html,body{background:#fff!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}nav,#modal,.noprint,.paper~.gap{display:none!important}main{max-width:none;padding:0!important;animation:none}.paper{box-shadow:none;border-radius:0;padding:0;font-size:13px}.paper h2.pp-title{font-size:46px}.paper .paid,.paper .over{color:#000}}
 .logo{max-height:48px;max-width:140px;display:block;margin-bottom:8px}
 .empty{text-align:center;color:var(--mu);padding:36px 10px}
@@ -198,7 +197,7 @@ function invView(){
  <tbody>${i.lines.map((x,k)=>`<tr><td>${k+1}</td><td>${esc(x.name)}</td><td class="r">${fmt(x.price)}</td><td class="c">${esc(x.qty)}</td><td class="r">${fmt(x.price*x.qty)}</td></tr>`).join('')}</tbody></table>
  <div class="pp-bot"><div><span class="pp-chip">Payment Info</span>${pay||`<div><button class="g s noprint" onclick="go('set')">Add your bank details</button></div>`}</div>
  <div class="pp-sum"><div><b>Sub Total</b><span>${fmt(sub)}</span></div>${i.fee?`<div><b>Delivery</b><span>${fmt(i.fee)}</span></div>`:''}${i.disc?`<div><b>Discount</b><span>−${fmt(i.disc)}</span></div>`:''}<div class="tt"><b>Total</b><span>${fmt(tot(i))}</span></div></div></div>
- <div class="pp-foot"><div class="pp-terms">${terms?`<b>Terms &amp; Conditions</b><p>${esc(terms)}</p>`:''}</div><div class="pp-sig">Signature</div></div>
+ ${terms?`<div class="pp-terms"><b>Terms &amp; Conditions</b><p>${esc(terms)}</p></div>`:''}
  ${b.note?`<div class="pp-note">${esc(b.note)}</div>`:''}</div>
  <div class="gap"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa(i.ph)}?text=${encodeURIComponent(text(i))}">Send on WhatsApp</a>
  <button class="g" onclick="window.print()">Print / Save as PDF</button>
