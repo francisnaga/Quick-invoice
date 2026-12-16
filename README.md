@@ -26,5 +26,5 @@ Change `index.html`, bump `V` in `sw.js` (for example `quickinvoice-v2`), push. 
 
 ## Known limits
 - Data lives on one phone. There are no accounts or cloud sync yet.
-- No PDF export yet (invoices go out as WhatsApp text).
+- No one-tap PDF download yet. Use **Print / Save as PDF** on the invoice screen (A4 print layout); WhatsApp still sends plain text.
 - Vercel's free Hobby plan is for non-commercial personal use only. Move to a paid plan or another host before charging customers.
