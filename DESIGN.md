@@ -1,0 +1,141 @@
+# Quick Invoice: design system and handoff
+
+One file, no build step. Everything below describes what is in `index.html`. If you change a token or a component, change it here too.
+
+## Principles
+
+1. **One memorable thing.** The big ₦ figure is the hero. Everything around it stays quiet.
+2. **The customer sees the brand.** Setup asks for a logo and colour, so the shared invoice image uses both.
+3. **Plain words.** Say what happens. Same word for the same action everywhere.
+4. **Money records are safe.** Confirm before marking paid or deleting. Undo for items. Backups are one tap.
+5. **Works on a cheap phone, offline.** No framework, fonts hosted with the app, service worker caches the shell.
+
+## Logo
+
+| File | Use |
+|---|---|
+| `logo/mark.svg` | Default mark. App icon, welcome screen, About. |
+| `logo/mark-mono.svg` | One colour via `currentColor`. Stamps, print, single-colour backgrounds. |
+| `logo/favicon.svg` | Simplified, heavier glyph for 16 to 32 px. |
+| `logo/mark-maskable.svg` | Full-bleed square for Android maskable and iOS home screen icons. |
+| `logo/lockup.svg`, `lockup-on-dark.svg` | Mark plus "Quick Invoice" wordmark, outlined from Geist Bold (no font needed). |
+
+The mark is a ₦ on a sheet of paper. The two crossbars run past the stems like ruled lines, and the top-right corner is folded like an invoice.
+
+- Clear space: one eighth of the mark's width on every side.
+- Minimum size: 16 px for the favicon, 28 px tall for the lockup.
+- Do not recolour the tile, rotate it, or add effects. Use `mark-mono.svg` for one-colour needs.
+- Colours: tile `#0b6b4a`, fold `#7fd3ad`, glyph `#ffffff`.
+- Regenerate with `tools/make_logo.py` and `tools/make_icons.py` (development only, not deployed).
+
+## Tokens
+
+Set on `:root`; dark values apply when `html[data-theme=dark]`.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#f3f4f3` | `#0a0c0b` | Page |
+| `--card` | `#ffffff` | `#141817` | Cards, dialogs, inputs on page |
+| `--tx` | `#0e1110` | `#f1f3f2` | Text, primary button |
+| `--mu` | `#5d6462` | `#98a19e` | Secondary text, placeholders |
+| `--bd` | 10% ink | 13% light | Borders, dividers |
+| `--ok` | `#16703f` | `#4cc38a` | Paid |
+| `--bad` | `#c4271c` | `#ff7a6e` | Overdue, delete, errors |
+| `--ac` | user colour | user colour | Brand bar, swatches, count badge |
+| `--on-ac` | computed | computed | Text on `--ac` (white or ink, whichever contrasts more) |
+| `--ac2` | computed | computed | Accent as text on the page (darkened or lightened until it reaches 4.5:1) |
+
+Brand colour choices: Green `#0b6b4a`, Blue `#0071e3`, Ink `#1d1d1f`, Gold `#b8860b`, Rose `#c2185b`, Violet `#6d28d9`. Any colour stays readable because `--on-ac` and `--ac2` are computed in `accent()`.
+
+**Type.** Geist (variable, 100 to 900), hosted in `/fonts`. Geist has no ₦ glyph, so `Naira-Variable.woff2` (a one-glyph Inter subset) covers U+20A6 through `unicode-range`. Numbers use tabular figures. The invoice sheet (and the shared image) also uses Cormorant Garamond: Bold for the business name, Medium Italic for the "Invoice" title and the footer note.
+
+| Role | Size / weight | Tracking |
+|---|---|---|
+| Hero amount | 56 / 700 | -0.05em |
+| Page title (h1) | 36 / 700 (34 in setup) | -0.04em |
+| Invoice title | 40 / 700 | -0.05em |
+| Section title (h2) | 20 / 700 | -0.02em |
+| Body | 17 / 400 | -0.005em |
+| Secondary | 15 / 400, 13 for small meta | none |
+| Nav label, pill | 12 / 500 to 600 | none |
+
+Minimum text size is 12 px.
+
+**Spacing and shape.** Spacing steps 4, 8, 12, 16, 24, 32. Radii: inputs 12, cards and buttons 14, bars 18, dialogs 18, paper 10, pills and avatars full. Minimum touch target 44 × 44 px (checked in tests).
+
+**Motion.** One 200 ms fade on load. Buttons scale to 0.98 on press. Everything is off under `prefers-reduced-motion`.
+
+## Components
+
+| Component | Variants | States | Notes |
+|---|---|---|---|
+| Button `.btn` | primary (ink), `.g` secondary, `.d` destructive, `.wa` WhatsApp, `.s` compact | default, pressed, focus-visible, disabled | Min height 52 (44 compact). Label is a verb plus the object. |
+| Field | text, tel, number, date, search | default, focus (accent border and ring), invalid (red border, message below) | Always a visible label (or `.sr` label for search). Errors use `role="alert"`. |
+| Segmented control `.seg` | 2 to 3 options | `aria-pressed` true/false | Used for filters and appearance. |
+| Invoice row `.inv` | paid, overdue, unpaid | pressed | A `<button>`. Avatar, name, date and number, amount, status pill. |
+| Item picker `.pick` | not added, added (count badge) | pressed | Whole row is the tap target. Label reads "Add Cups (pack), ₦1,500, 2 on this invoice". |
+| Item row `.irow` | none | pressed | Opens the edit dialog. |
+| Swatch `.sw` | six colours | `role="radio"`, `aria-checked`, arrow keys move selection | Selected ring uses text colour so it shows on any swatch and in dark mode. |
+| Pill `.pill` | paid, overdue, unpaid | none | Colour is never the only signal; the word is always shown. |
+| Dialog | confirm, edit item, restore | open, closing | Native `<dialog>`: focus trap, Esc closes, focus returns to the opener. Safe action is focused first. |
+| Toast | message, message with Undo | visible 3.4 s (7 s with Undo) | In a `role="status"` live region. |
+| Create bar `.bar` | none | default | Total on the left, one button on the right. 75 px tall. |
+| Nudge card | backup, install (Android), install (iOS) | snoozed | At most one shows at a time on Home. |
+| Invoice paper `.paper` | on screen, image | none | Brand colour bar, optional logo, business details, lines, totals, payment details, footer. |
+
+## Screens (390 px reference, max content width 560 px)
+
+| Screen | Layout | Edge cases |
+|---|---|---|
+| Setup | 4 steps with progress bar and live preview; Back; Skip on optional steps | Name is required (inline error, focus moves to the field). Restore from backup on the first screen. |
+| Home | Title, hero amount, overdue link, month total, New invoice, one nudge, filter, list | Empty list has a message per filter. Overdue sorts first under Unpaid. Long names truncate with an ellipsis. |
+| New invoice | Customer and number, search, item list (8 shown, then "Show all"), selected items with quantity and price override, extras, create bar | "Repeat last order" when the customer has a past invoice. Errors appear inline under the field. Prices can be changed per customer; the difference from the usual price is shown. |
+| Invoice | Back and status pill, Share invoice, Send as text, Copy text, paper, mark paid or unpaid, Send payment reminder (overdue), Delete | Status sits outside the paper so it never reaches the customer. Share needs no wait: the image is prepared when the page opens. |
+| Items | Add form, search, compact list, edit dialog | Remove has Undo. No results message names the search. |
+| Settings | Preview, brand, contact, bank, footer, appearance, backup, install, about | Custom colour is always readable. Backup shows the last backup date. |
+
+**Shared invoice image.** 1080 px wide, height follows content, drawn on a canvas with the same layout as the on-screen paper. Shared through the Web Share API (WhatsApp appears in the share sheet). Where file sharing is not available (desktop), it downloads and the toast tells the user to attach it.
+
+**Responsive.** Below 360 px nothing scrolls sideways. On wide screens the content is a centred 560 px column and the tab bar content is capped to the same width.
+
+## Accessibility
+
+Target: WCAG 2.1 AA. Measured in the test run:
+
+- Contrast: every text pair at or above 4.5:1 in both themes (lowest 4.54). Placeholders use the secondary text colour at full opacity.
+- Touch targets: none below 44 × 44.
+- Labels: every field has a visible or screen-reader label. No clickable `<div>`s.
+- Landmarks: one `<main>`, `<nav aria-label="Main">` with `aria-current="page"`, one `<h1>` per view.
+- Focus: visible ring on everything; focus moves to the page title on view change; focus is kept when lists redraw; dialogs return focus.
+- Page title updates per view.
+- Text can zoom (no zoom lock). Layout holds at 320 px.
+
+Keyboard: Tab follows reading order; Enter or Space activates; Esc closes dialogs; arrow keys move between colour swatches.
+
+Still worth doing by hand: a pass with TalkBack on Android and VoiceOver on iOS.
+
+## Copy rules
+
+- Sentence case. Plain verbs. No exclamation marks.
+- A button says what happens: "Create invoice", "Mark as paid", "Delete invoice". The toast repeats the verb: "Marked as paid".
+- Confirmations name the thing and the consequence, and buttons are not "OK" and "Cancel": "Delete invoice #0002 for Chef Zee's Pancakes? This can't be undone." with "Delete invoice" and "Keep invoice".
+- Errors say what to do: "Enter the customer's name to create this invoice."
+- Empty states say how to start: "No invoices yet. Tap New invoice to create your first one."
+- Use "colour", "customer", "item". Do not mix in "client" or "product".
+
+## Behaviour that is easy to break
+
+- Storage key `qi1` in `localStorage`. Data shape is in `defaults()`. Keep old fields when changing it.
+- Dates use the local day, not UTC (Lagos is UTC+1; UTC dates were wrong after midnight).
+- After changing `index.html`, bump `V` in `sw.js` if you add precached files.
+- Fonts are cached for a year; rename the file if you replace one.
+
+## Invoice sheet (dark band layout)
+
+Same layout on screen, in print (A4) and in the shared PNG (`paint()`).
+
+- **Band**: gradient from 26% brand colour into near-black, 2px highlight line at the bottom edge. Holds logo (white tile) or initials, business name, contact lines, the italic "Invoice" title, number, and a "Paid" pill only when paid. Overdue and Unpaid never appear on the sheet; they stay in the status pill above it.
+- **Body**: Billed to, Issued, Due (and Paid on), description/qty/amount table, optional subtotal/delivery/discount, total panel in the band gradient, payment box, footer note.
+- **Tokens**: `--gl` (42% brand + white) for highlights on the band, `--acd` (80% brand + black) for labels on paper, `--band` for the gradient. The sheet is always light, even in dark mode.
+- **Minimum text size**: 12px on screen. Labels use 12px with .1em tracking.
+- **Print**: nav, dialogs, toast and every `.noprint` element are hidden; band and total keep colour via `print-color-adjust:exact`.
