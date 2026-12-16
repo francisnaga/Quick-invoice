@@ -130,12 +130,12 @@ Still worth doing by hand: a pass with TalkBack on Android and VoiceOver on iOS.
 - After changing `index.html`, bump `V` in `sw.js` if you add precached files.
 - Fonts are cached for a year; rename the file if you replace one.
 
-## Invoice sheet (dark band layout)
+## Invoice sheet (editorial cotton stationery)
 
 Same layout on screen, in print (A4) and in the shared PNG (`paint()`).
 
-- **Band**: gradient from 26% brand colour into near-black, 2px highlight line at the bottom edge. Holds logo (white tile) or initials, business name, contact lines, the italic "Invoice" title, number, and a "Paid" pill only when paid. Overdue and Unpaid never appear on the sheet; they stay in the status pill above it.
-- **Body**: Billed to, Issued, Due (and Paid on), description/qty/amount table, optional subtotal/delivery/discount, total panel in the band gradient, payment box, footer note.
-- **Tokens**: `--gl` (42% brand + white) for highlights on the band, `--acd` (80% brand + black) for labels on paper, `--band` for the gradient. The sheet is always light, even in dark mode.
-- **Minimum text size**: 12px on screen. Labels use 12px with .1em tracking.
-- **Print**: nav, dialogs, toast and every `.noprint` element are hidden; band and total keep colour via `print-color-adjust:exact`.
+- **Header**: 5 px solid brand-colour top edge (`--ac`) on warm ivory cotton paper (`#fcfbf7`), holding the logo (or monogram seal), business name in Cormorant Bold, contact lines, hairline rule, italic "Invoice" title, number, and a tilted "PAID" ink stamp only when paid. Overdue and Unpaid never appear on the sheet; they stay in the status pill above it.
+- **Body**: Billed to, Issued, Due (and Paid on) enclosed by crisp ink rules, description/qty/amount ledger table, optional subtotal/delivery/discount, tinted total strip with left brand accent bar, remittance slip with one-tap account copy on screen, and footer note.
+- **Tokens**: `--acd` (78% brand + black) for labels on paper, `--wash` and `--slip` (brand-tinted warm ivory) for total and payment panels. The sheet is always light, even in dark mode.
+- **Minimum text size**: 12 px on screen. Labels use 12 px with .1em tracking.
+- **Print**: nav, dialogs, toast and every `.noprint` element (including the account copy button) are hidden; colours print via `print-color-adjust:exact`.
