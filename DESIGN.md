@@ -88,11 +88,11 @@ Minimum text size is 12 px.
 | Screen | Layout | Edge cases |
 |---|---|---|
 | Setup | 4 steps with progress bar and live preview; Back; Skip on optional steps | Name is required (inline error, focus moves to the field). Restore from backup on the first screen. |
-| Home | Title, hero amount, overdue link, month total, New invoice, one nudge, filter, list | Empty list has a message per filter. Overdue sorts first under Unpaid. Long names truncate with an ellipsis. |
-| New invoice | Customer and number, search, item list (8 shown, then "Show all"), selected items with quantity and price override, extras, create bar | "Repeat last order" when the customer has a past invoice. Errors appear inline under the field. Prices can be changed per customer; the difference from the usual price is shown. |
-| Invoice | Back and status pill, Share invoice, Send as text, Copy text, paper, mark paid or unpaid, Send payment reminder (overdue), Delete | Status sits outside the paper so it never reaches the customer. Share needs no wait: the image is prepared when the page opens. |
-| Items | Add form, search, compact list, edit dialog | Remove has Undo. No results message names the search. |
-| Settings | Preview, brand, contact, bank, footer, appearance, backup, install, about | Custom colour is always readable. Backup shows the last backup date. |
+| Home | Title, hero summary card, overdue pill, month total, New invoice, quiet nudge, filter with Unpaid count, search (4+ invoices), paginated list (30/page) | Empty list has a message per filter. Overdue sorts first under Unpaid. Long names truncate with an ellipsis. |
+| New invoice | Customer and number, recent customer chips, search, item list (8 shown, then "Show all"), selected items with quantity and price override, extras, quick due-date chips, create bar | "Repeat last order" when the customer has a past invoice. Supports editing existing invoices in place without burning numbers. Tapping the bar total scrolls to selected items. |
+| Invoice | Back and status pill, 1-row share dock (Send picture, Send text, Copy), editorial paper with 1-tap account copy, mark paid or unpaid, Send payment reminder (overdue), Edit, Duplicate, Print / PDF, Delete | Status sits outside the paper so it never reaches the customer. Share needs no wait: the image is prepared when the page opens. |
+| Items | Add form, search, compact list, edit dialog | Duplicate item names blocked with clear guidance. Remove has Undo. No results message names the search. |
+| Settings | Preview, brand, contact, bank, currency & number prefix, footer, appearance, backup & CSV export, install, about | Custom colour is always readable. Backup shows invoice/item counts, storage size, and last backup date. |
 
 **Shared invoice image.** 1080 px wide, height follows content, drawn on a canvas with the same layout as the on-screen paper. Shared through the Web Share API (WhatsApp appears in the share sheet). Where file sharing is not available (desktop), it downloads and the toast tells the user to attach it.
 
