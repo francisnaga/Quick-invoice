@@ -49,17 +49,22 @@ h1{font-size:clamp(1.75rem,7vw,2.1rem);font-weight:700;letter-spacing:-.035em;li
 .grow{flex:1;min-width:0}.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .gap{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>*{min-width:0}
 .empty{text-align:center;color:var(--mu);padding:32px 16px}.empty b{color:var(--tx)}
 search{display:block;margin-bottom:12px}
 
 /* Cards, fields */
-.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh);min-width:0}
 .card.flat{padding:2px 16px}
 label{display:block;font-size:13.5px;font-weight:500;color:var(--mu);margin:14px 0 6px}
 label:first-child{margin-top:0}
-input,textarea{display:block;width:100%;padding:12px 14px;min-height:48px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);outline:0}
+input,textarea{display:block;width:100%;max-width:100%;min-width:0;padding:12px 14px;min-height:48px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);outline:0}
 .card input,.card textarea{background:var(--fill);border-color:transparent}
+.datebox{display:flex;align-items:center;width:100%;max-width:100%;min-width:0;border-radius:12px;background:var(--fill);overflow:hidden}
+.datebox:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac2) 22%,transparent)}
+.datebox:has(input[aria-invalid=true]){box-shadow:0 0 0 1.5px var(--bad)}
+.card .datebox input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;min-height:48px;padding:12px 14px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;line-height:22px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:22px}
 input::placeholder,textarea::placeholder{color:var(--mu);opacity:1}
 input:focus,textarea:focus{border-color:var(--ac2);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac2) 22%,transparent)}
 input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--bad)}
@@ -105,10 +110,11 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--bad)}
 .qinp{width:54px;min-height:44px;padding:6px 4px;text-align:center;font-weight:600;border-radius:10px;background:var(--fill);border:1px solid transparent}
 .pr{width:120px;text-align:right;font-weight:600;padding:10px 12px;min-height:44px}
 .vs.up{color:var(--ok)}.vs.dn{color:var(--bad)}
-.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px;margin-top:10px}
-.chips.three{grid-template-columns:repeat(3,1fr)}
-.chips.two{grid-template-columns:1fr 1fr}
-.chip{min-height:44px;padding:8px 8px;border-radius:10px;background:var(--fill);border:1px solid transparent;font-size:13px;font-weight:500;color:var(--mu);text-align:center;white-space:nowrap}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.chips.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chip{min-height:44px;min-width:0;padding:8px 6px;border-radius:10px;background:var(--fill);border:1px solid transparent;font-size:13px;font-weight:500;color:var(--mu);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:379px){.chips:not(.two):not(.three){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chip[aria-pressed=true]{background:color-mix(in srgb,var(--ac) 12%,var(--card));border-color:var(--ac2);color:var(--ac2);font-weight:600}
 .tot{font-size:24px;font-weight:700;letter-spacing:-.04em}
 .bar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:3;display:flex;align-items:center;gap:14px;margin-top:18px;padding:10px 10px 10px 16px;background:var(--nv);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--bd);border-radius:20px;box-shadow:0 14px 36px -14px rgba(0,0,0,.22)}
@@ -495,7 +501,7 @@ function newInv(){
  <h2 class="sec">Extras & due date</h2>
  <div class="card"><div class="two"><div><label for="fee">Delivery</label><input id="fee" data-fk="fee" type="number" inputmode="numeric" min="0" placeholder="${esc(curSym)}0" value="${esc(draft.fee)}" aria-describedby="e-x" oninput="draft.fee=this.value;clr('e-x','fee');clr('e-x','disc');upTot()"></div><div><label for="disc">Discount</label><input id="disc" data-fk="disc" type="number" inputmode="numeric" min="0" placeholder="${esc(curSym)}0" value="${esc(draft.disc)}" aria-describedby="e-x" oninput="draft.disc=this.value;clr('e-x','disc');clr('e-x','fee');upTot()"></div></div>
  <div class="err" id="e-x" role="alert" hidden></div>
- <label for="due">Due date</label><input id="due" data-fk="due" type="date" value="${esc(draft.due)}" aria-describedby="e-d" onchange="draft.due=this.value;clr('e-d','due');render()">
+ <label for="due">Due date</label><div class="datebox"><input id="due" data-fk="due" type="date" value="${esc(draft.due)}" aria-describedby="e-d" onchange="draft.due=this.value;clr('e-d','due');render()"></div>
  <div class="chips" role="group" aria-label="Quick due date">${duePresets.map(([d,l])=>`<button type="button" class="chip" aria-pressed="${draft.due===dueIn(d)}" onclick="setDueDays(${d})">${l}</button>`).join('')}</div>
  <div class="err" id="e-d" role="alert" hidden></div></div>
  <div class="bar"><button type="button" class="bar-sum" onclick="scrollSel()" aria-label="Review selected items"><span class="mu sm" id="tc2">Total</span><span class="tot" id="tt"></span></button><button type="button" class="btn" onclick="create()">${ed?'Save changes':'Create invoice'}</button></div>`;
