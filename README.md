@@ -24,14 +24,16 @@ A minimal, installable invoicing web app (PWA) for small sellers. No build step,
 - `tools/`: scripts that regenerate the logo and icons (development only, not deployed)
 
 ## Accounts and sync (Supabase)
-Each account has one row in `public.workspaces` (a JSON copy of that business's data). Row-level security means a signed-in user can only read or change their own row. The project URL and publishable key in `sync.js` are public by design; the security rules are what protect the data.
+Each account has one small row in `public.workspaces`: a plain-data copy of that business's records (invoices, items, business details) plus the logo in its own column. No invoice images or PDFs are ever stored; the picture you share is drawn on the phone at the moment you tap Send. Row-level security means a signed-in user can only read or change their own row. The project URL and publishable key in `sync.js` are public by design; the security rules are what protect the data.
 
 One-time setup in the Supabase dashboard:
-1. Run `supabase/migrations/001_workspaces.sql` (already applied to the Quick-invoice project).
+1. Run the files in `supabase/migrations/` in order (already applied to the Quick-invoice project).
 2. **Authentication, URL Configuration**: set **Site URL** to the live address (for example `https://quickinvoice.vercel.app`) and add it under **Redirect URLs**. Confirmation and password-reset emails link back to it.
 3. **Authentication, Sign In / Providers, Email**: decide whether **Confirm email** stays on. On is safer (people cannot sign up with someone else's address); off means sign-up logs people straight in.
 4. **Authentication, SMTP**: Supabase's built-in email sender is limited to a few emails an hour and is meant for testing. Add your own SMTP provider (Resend, Brevo, Postmark and similar) before real customers sign up.
 5. Update the Content-Security-Policy `connect-src` in `vercel.json` if the project URL ever changes.
+
+Keeping database use light: an edit is sent about 5 seconds after the last change (or straight away when you leave the app) as one request, with no download first. When nothing has changed, the app only asks for the version number. The logo is sent only when it changes. Network calls give up after 20 seconds so a bad connection never leaves the app spinning.
 
 How sync works: every invoice and item records when it was last edited, and deletions leave a small marker. When two phones have different copies they are merged record by record (newest edit wins), so two phones never overwrite each other. Saves use a version number, so a save only lands if nobody else saved first; otherwise the app re-reads, merges and tries again.
 
