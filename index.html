@@ -27,7 +27,7 @@
 /* Tokens. --ac, --on-ac and --ac2 are set from JS so any brand colour stays readable. */
 :root{--bg:#f5f5f7;--card:#fff;--tx:#111113;--mu:#636368;--bd:rgba(17,17,19,.09);--nv:rgba(245,245,247,.84);--ok:#15693b;--bad:#c4271c;
   --ac:#0b6b4a;--on-ac:#fff;--ac2:#0b6b4a;--fill:rgba(17,17,19,.055);--ring:var(--card);--nav:62px;--sh:0 1px 2px rgba(17,17,19,.04),0 10px 28px -18px rgba(17,17,19,.12);color-scheme:light}
-:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--tx:#f5f5f7;--mu:#98989f;--bd:rgba(255,255,255,.12);--nv:rgba(18,18,20,.84);--ok:#4cc38a;--bad:#ff6961;--fill:rgba(255,255,255,.08);--sh:none;color-scheme:dark}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--tx:#f5f5f7;--mu:#98989f;--bd:rgba(255,255,255,.12);--nv:rgba(18,18,20,.96);--ok:#4cc38a;--bad:#ff6961;--fill:rgba(255,255,255,.08);--sh:none;color-scheme:dark}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px);touch-action:manipulation}
@@ -157,7 +157,7 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--bad)}
 .px-box .acct{font-size:19px;font-weight:700;letter-spacing:.08em}
 .px-copy{min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--bd);background:#fff;color:var(--tx);font-size:12.5px;font-weight:600}
 .px-note{margin-top:24px;text-align:center;font:italic 500 16.5px/1.4 Cormorant,Georgia,serif;color:var(--mu)}.px-note::before{content:"";display:block;width:32px;height:1.5px;margin:0 auto 10px;background:var(--ac);opacity:.55}
-.px-footmeta{margin-top:10px;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);opacity:.75}
+.px-footmeta{margin-top:10px;text-align:center;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
 .logo{display:block;max-height:48px;max-width:140px;margin-bottom:8px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .bar-sum{text-align:left;min-width:60px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
@@ -249,7 +249,7 @@ const cr=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
 const toHex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
 function accent(hex,dark){
- const hx=safeHex(hex),c=hexRgb(hx),worst=dark?[20,24,23]:[243,244,243],toward=dark?[255,255,255]:[0,0,0];
+ const hx=safeHex(hex),c=hexRgb(hx),worst=dark?[30,42,39]:[228,236,232],toward=dark?[255,255,255]:[0,0,0]; /* the lightest/darkest surface accent text can sit on, including accent-tinted chips */
  let t=0,a=c;while(cr(a,worst)<4.5&&t<1){t+=.04;a=mix(c,toward,t)}
  return{ac:hx,ac2:toHex(a),on:cr(c,[255,255,255])>=cr(c,[14,17,16])?'#ffffff':'#0e1110'};
 }
@@ -302,7 +302,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem('qi1'));const s=sani
 function save(){
  stamp();
  try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){toast('Couldn’t save on this phone. Free up some space, then try again.')}
- if(QIC.user()&&canon(pack(S))!==synced)schedule();
+ if(QIC.user()&&isDirty())schedule();
 }
 let S=load(),view='home',filter='all',draft=null,openId=null,qHome='',homeLim=30,q2='',step=1,ip=null,busy=false,cb=null,toastFn=null,toastT=0;
 let au={mode:'welcome',email:'',busy:false,sent:null};
@@ -315,10 +315,20 @@ const META='qi-sync',DAY90=90*864e5;
 const meta=()=>{try{return JSON.parse(localStorage.getItem(META))||{}}catch(e){return{}}};
 const setMeta=o=>{try{localStorage.setItem(META,JSON.stringify({...meta(),...o}))}catch(e){}};
 const canon=o=>Array.isArray(o)?'['+o.map(canon).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}':JSON.stringify(o);
+/* The logo is the biggest piece of data and rarely changes, so it is synced on its own and left out of the main copy. */
+const fp=s=>{let a=5381,b=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=((a<<5)+a+c)|0;b=(c+(b<<6)+(b<<16)-b)|0}return s.length+'-'+(a>>>0).toString(36)+(b>>>0).toString(36)};
+const lh=l=>l?fp(l):'';
 const pack=s=>({setup:s.setup?1:0,v2:1,biz:s.biz,bizU:s.bizU||0,n:s.n,invoices:s.invoices.slice().sort((a,b)=>a.id-b.id),items:s.items.slice().sort((a,b)=>a.id-b.id),tomb:(s.tomb||[]).slice().sort((a,b)=>a.k<b.k?-1:1)});
 const recKey=r=>{const{u,...x}=r;return JSON.stringify(x)};
 const mkSnap=()=>{const m={};S.invoices.forEach(r=>m['i'+r.id]=recKey(r));S.items.forEach(r=>m['t'+r.id]=recKey(r));return m};
-let snap=mkSnap(),bizH=JSON.stringify(S.biz),synced='',syncSt='',lastOk=0,syncing=false,syncP=null,again=false,syncT=0,lastTry=0;
+const packR=s=>{const p=pack(s);p.biz={...p.biz,logo:''};return p};
+let snap=mkSnap(),bizH=JSON.stringify(S.biz),synced='',syncedLogo='',known=null,syncSt='',lastOk=0,syncing=false,syncP=null,again=false,syncT=0,lastTry=0;
+const isDirty=()=>fp(canon(packR(S)))!==synced||lh(S.biz.logo)!==syncedLogo;
+function markSynced(ver){
+ synced=fp(canon(packR(S)));syncedLogo=lh(S.biz.logo);if(ver!=null)known=ver;
+ setMeta({known,sh:synced,slh:syncedLogo});
+}
+function restoreSynced(){const m=meta(),u=QIC.user();if(u&&m.uid===u.id&&m.known!=null){known=m.known;synced=m.sh||'';syncedLogo=m.slh||''}}
 function stamp(){
  const now=Date.now(),cur=mkSnap();
  S.invoices.forEach(r=>{if(snap['i'+r.id]!==cur['i'+r.id])r.u=now});
@@ -346,7 +356,8 @@ function applyMerged(m){
  snap=mkSnap();bizH=JSON.stringify(S.biz);
  try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){}
 }
-function setSt(s){syncSt=s;if(s==='ok')lastOk=Date.now();const e=$('#syncst');if(e)e.textContent=stText()}
+function setSt(s){syncSt=s;if(s==='ok')lastOk=Date.now();const e=$('#syncst');if(e)e.innerHTML=stHtml()}
+function stHtml(){return esc(stText())+(syncSt==='err'?' <button type="button" class="lnk" style="min-height:44px;padding:0 6px;color:var(--ac2);font-weight:600" onclick="syncNow()">Try again</button>':'')}
 function stText(){
  if(syncSt==='busy')return 'Syncing…';
  if(syncSt==='off')return 'Offline. Your changes will sync when you reconnect.';
@@ -354,7 +365,7 @@ function stText(){
  if(syncSt==='ok'){const s=Math.round((Date.now()-lastOk)/1000);return 'Synced '+(s<60?'just now':s<3600?Math.floor(s/60)+' min ago':'at '+new Date(lastOk).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}
  return 'Saved in your account.';
 }
-function schedule(){clearTimeout(syncT);syncT=setTimeout(()=>syncNow(),1500)}
+function schedule(){clearTimeout(syncT);syncT=setTimeout(()=>syncNow(),5000)}
 function syncNow(){
  if(!QIC.user())return Promise.resolve();
  if(syncing){again=true;return syncP}
@@ -364,20 +375,37 @@ async function syncRun(){
  syncing=true;lastTry=Date.now();setSt('busy');
  try{
   for(let n=0;n<4;n++){
+   /* Fast paths. Nothing changed here: one tiny check of the version. Something changed here: save straight away. */
+   if(n===0&&known!=null){
+    if(isDirty()){
+     const lg=lh(S.biz.logo)!==syncedLogo?S.biz.logo:undefined;
+     const v=await QIC.update(packR(S),known,lg,lh(S.biz.logo));
+     if(v){markSynced(v);break}
+    }else{
+     const h=await QIC.head();
+     if(h&&h.version===known)break;
+    }
+   }
    const r=await QIC.get();
    if(!r){
-    if(!S.setup&&!S.invoices.length){synced=canon(pack(S));break}
-    if(await QIC.create(pack(S))){synced=canon(pack(S));break}
+    if(!S.setup&&!S.invoices.length){markSynced(null);known=null;break}
+    if(await QIC.create(packR(S),S.biz.logo,lh(S.biz.logo))){markSynced(1);break}
     continue;
    }
    const remote=sanitizeState(r.data,false)||{...defaults(),setup:0};
-   const before=canon(pack(S)),m=merge(S,remote),after=canon(pack({...S,...m}));
-   if(before!==after){
+   const m=merge(S,remote);
+   if(m.biz===remote.biz){ /* the other phone's business details are newer: bring its logo too */
+    m.biz=lh(S.biz.logo)===r.logoH?{...m.biz,logo:S.biz.logo}:{...m.biz,logo:r.logoH?await QIC.logo():''};
+   }
+   const before=canon(pack(S));
+   if(before!==canon(pack({...S,...m}))){
     applyMerged(m);
     if(view!=='new'&&!$('#dlg').open)render(0);
    }
-   if(after===canon(pack(remote))){synced=after;break}
-   if(await QIC.update(pack(S),r.version)){synced=after;break}
+   if(canon(packR(S))===canon(packR({...defaults(),...remote}))&&lh(S.biz.logo)===r.logoH){markSynced(r.version);break}
+   const lg=lh(S.biz.logo)!==r.logoH?S.biz.logo:undefined;
+   const v=await QIC.update(packR(S),r.version,lg,lh(S.biz.logo));
+   if(v){markSynced(v);break}
   }
   setSt('ok');
  }catch(e){
@@ -389,13 +417,14 @@ async function syncRun(){
 }
 function wipeLocal(){
  const th=S.theme;S=defaults();S.theme=th;draft=null;openId=null;filter='all';qHome='';
- snap=mkSnap();bizH=JSON.stringify(S.biz);synced='';imgCache=null;warmKey=null;warmPromise=null;
+ snap=mkSnap();bizH=JSON.stringify(S.biz);synced='';syncedLogo='';known=null;setMeta({known:null,sh:'',slh:''});imgCache=null;warmKey=null;warmPromise=null;
  try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){}
 }
 async function afterAuth(){
  const u=QIC.user();if(!u)return;
  const m=meta();
  if(m.uid&&m.uid!==u.id)wipeLocal(); /* different account on this phone: never mix the two */
+ if(m.uid!==u.id){known=null;synced='';syncedLogo=''}
  setMeta({uid:u.id});
  au={mode:'welcome',email:'',busy:false,sent:null};
  await syncNow();
@@ -416,7 +445,11 @@ async function doSignOut(){
  au={mode:'welcome',email:'',busy:false,sent:null};step=1;view='home';render(1);scrollTo(0,0);
 }
 addEventListener('online',()=>{if(QIC.user())syncNow()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&QIC.user()&&Date.now()-lastTry>30000)syncNow()});
+document.addEventListener('visibilitychange',()=>{
+ if(!QIC.user())return;
+ if(document.hidden){if(isDirty()){clearTimeout(syncT);syncNow()}} /* leaving the app: save now instead of waiting */
+ else if(Date.now()-lastTry>30000)syncNow();
+});
 
 /* ---------- theme ---------- */
 const mq=matchMedia('(prefers-color-scheme:dark)');
@@ -1010,7 +1043,7 @@ function settings(){
  <h2 class="sec">Where customers pay you</h2><div class="card">${fld('bn','Bank name','e.g. GTBank','autocomplete="off"')}${fld('an','Account number','0123456789','inputmode="numeric" autocomplete="off"')}${fld('ac','Account name','Business Name Ltd','autocomplete="off"')}</div>
  <h2 class="sec">Invoice format & footer</h2><div class="card"><div class="mu" style="margin-bottom:6px">Currency</div><div class="chips three" style="margin-top:0;margin-bottom:12px" role="group" aria-label="Currency">${CURRENCIES.map(([sym,code])=>`<button type="button" class="chip" aria-pressed="${(b.cur||'NGN')===code}" onclick="setCur('${code}')">${esc(sym)} ${code}</button>`).join('')}</div>${fld('pfx','Number prefix (optional)','e.g. INV-','autocomplete="off" maxlength="10"')}${fld('note','Message at the bottom','Thank you for your business')}${fld('tin','TIN or RC number (optional)','Leave empty if you have none')}</div>
  <h2 class="sec">Appearance</h2><div class="card"><div class="seg" role="group" aria-label="Appearance" style="margin:0">${[['light','Light'],['dark','Dark'],['auto','Match phone']].map(([t,l])=>`<button type="button" data-fk="th-${t}" aria-pressed="${(S.theme||'light')===t}" onclick="setTheme('${t}')">${l}</button>`).join('')}</div></div>
- <h2 class="sec">Account</h2><div class="card"><div class="row"><div class="grow"><b class="t">${esc((QIC.user()||{}).email||'')}</b><div class="mu sm" id="syncst" role="status">${esc(stText())}</div></div></div><div class="gap"><button type="button" class="btn g" onclick="syncNow()">Sync now</button><button type="button" class="btn g" onclick="signOutAsk()">Sign out</button></div></div>
+ <h2 class="sec">Account</h2><div class="card"><div class="row"><div class="grow"><b class="t" style="display:block">${esc((QIC.user()||{}).email||'')}</b><div class="mu sm" id="syncst" role="status">${stHtml()}</div></div></div><div class="gap"><button type="button" class="btn g" onclick="signOutAsk()">Sign out</button></div></div>
  <h2 class="sec">Backup & export</h2><div class="card"><div class="mu">Your invoices are saved in your account. This is an extra copy you can keep (${S.invoices.length} invoices, ${S.items.length} items, ${kb} KB). ${lb}</div><div class="gap"><button type="button" class="btn g" onclick="saveBackup()">Save backup file</button><button type="button" class="btn g" onclick="bk()">Copy backup text</button><button type="button" class="btn g" onclick="exportCsv()">Export spreadsheet (CSV)</button><button type="button" class="btn g" onclick="rsAsk()">Restore from backup</button></div></div>
  ${inst}
  <div class="row" style="margin-top:28px;justify-content:flex-start"><img src="/logo/mark.svg" alt="" width="36" height="36"><div><b>Quick Invoice</b><div class="mu sm">Version 2</div></div></div>`;
@@ -1079,6 +1112,7 @@ async function authGo(){
 }
 
 render(0);
+restoreSynced();
 if(QIC.user())syncNow();
 function linkIn(){QIC.fromHash().then(h=>{
  if(!h)return;
