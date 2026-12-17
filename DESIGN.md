@@ -20,13 +20,13 @@ One file, no build step. Everything below describes what is in `index.html`. If 
 | `logo/mark-maskable.svg` | Full-bleed square for Android maskable and iOS home screen icons. |
 | `logo/lockup.svg`, `lockup-on-dark.svg` | Mark plus "Quick Invoice" wordmark, outlined from Geist Bold (no font needed). |
 
-The mark is a ₦ on a sheet of paper. The two crossbars run past the stems like ruled lines, and the top-right corner is folded like an invoice.
+The mark is a clean cream invoice sheet with a folded corner, ledger lines, and an emerald confirmation seal nested inside an emerald squircle. Currency-agnostic and scalable across any business type.
 
 - Clear space: one eighth of the mark's width on every side.
 - Minimum size: 16 px for the favicon, 28 px tall for the lockup.
 - Do not recolour the tile, rotate it, or add effects. Use `mark-mono.svg` for one-colour needs.
-- Colours: tile `#0b6b4a`, fold `#7fd3ad`, glyph `#ffffff`.
-- Regenerate with `tools/make_logo.py` and `tools/make_icons.py` (development only, not deployed).
+- Colours: tile gradient `#11805a` → `#074d35`, sheet `#ffffff`, fold `#bfe8d4`, seal `#0b6b4a`.
+- Regenerate PNG icons via headless Chrome (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).
 
 ## Tokens
 
@@ -88,11 +88,11 @@ Minimum text size is 12 px.
 | Screen | Layout | Edge cases |
 |---|---|---|
 | Setup | 4 steps with progress bar and live preview; Back; Skip on optional steps | Name is required (inline error, focus moves to the field). Restore from backup on the first screen. |
-| Home | Title, hero summary card, overdue pill, month total, New invoice, quiet nudge, filter with Unpaid count, search (4+ invoices), paginated list (30/page) | Empty list has a message per filter. Overdue sorts first under Unpaid. Long names truncate with an ellipsis. |
-| New invoice | Customer and number, recent customer chips, search, item list (8 shown, then "Show all"), selected items with quantity and price override, extras, quick due-date chips, create bar | "Repeat last order" when the customer has a past invoice. Supports editing existing invoices in place without burning numbers. Tapping the bar total scrolls to selected items. |
-| Invoice | Back and status pill, 1-row share dock (Send picture, Send text, Copy), editorial paper with 1-tap account copy, mark paid or unpaid, Send payment reminder (overdue), Edit, Duplicate, Print / PDF, Delete | Status sits outside the paper so it never reaches the customer. Share needs no wait: the image is prepared when the page opens. |
-| Items | Add form, search, compact list, edit dialog | Duplicate item names blocked with clear guidance. Remove has Undo. No results message names the search. |
-| Settings | Preview, brand, contact, bank, currency & number prefix, footer, appearance, backup & CSV export, install, about | Custom colour is always readable. Backup shows invoice/item counts, storage size, and last backup date. |
+| Home (`Invoices`) | Title, hero summary card, overdue pill, month total, New invoice CTA, quiet nudge, filter with Unpaid count, search (4+ invoices), paginated list (30/page) | Empty list has a message per filter. Overdue sorts first under Unpaid and shows overdue days. Long names truncate with an ellipsis. |
+| New invoice | Full-focus sheet (bottom nav hidden): top bar with Back & Clear, customer & number, recent customer chips, search, item list (or 1-tap starter packs when empty), selected items with direct quantity input, `-`/`+`, and live price override, extras, quick due-date chips, frosted create bar | "Repeat last order" when the customer has a past invoice. Editing an item's usual price in Items syncs into uncustomized draft prices. Supports editing existing invoices in place without burning numbers. |
+| Invoice / Receipt | Back and status pill (shows overdue days when late), 1-row share dock (Send picture, Send text / Send receipt, Copy), editorial paper with 1-tap account copy (omitted on Paid receipts), mark paid or unpaid, Send payment reminder (overdue), Edit, Duplicate, Print / PDF, Delete | Paid invoices automatically switch to Receipt mode (`Receipt` heading, `PAID IN FULL`, paid date, no bank account block). Image is pre-rendered cleanly when opening. |
+| Items | Add form, search, starter packs when empty, `+ New invoice` action, compact list, edit dialog | Duplicate item names blocked with clear guidance. Saving an updated item price keeps drafts synced unless manually overridden. Remove has Undo. |
+| Settings | Preview, brand, contact, bank, currency & number prefix, footer, appearance, backup & CSV export, install, about | Custom colour is always readable. Backup shows invoice/item counts, storage size, and last backup date. 3 monochrome bottom tabs (`Invoices`, `Items`, `Settings`). |
 
 **Shared invoice image.** 1080 px wide, height follows content, drawn on a canvas with the same layout as the on-screen paper. Shared through the Web Share API (WhatsApp appears in the share sheet). Where file sharing is not available (desktop), it downloads and the toast tells the user to attach it.
 
