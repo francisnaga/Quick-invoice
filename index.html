@@ -189,14 +189,10 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--bad)}
 /* Nav, dialog, toast */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--nv);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
 .navin{display:flex;max-width:560px;margin:0 auto}
-nav button{flex:1;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mu);font-size:12px;font-weight:500;text-align:center;transition:color .15s}
-nav .navic{display:inline-flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:99px;transition:background .15s,transform .12s}
-nav button:active .navic{transform:scale(.93)}
-nav svg{width:22px;height:22px}
-nav button[aria-current=page]{color:var(--ac2);font-weight:600}
-nav button[aria-current=page] .navic{background:color-mix(in srgb,var(--ac) 13%,transparent)}
-nav button[aria-current=page] svg{stroke-width:2}
-nav button[aria-current=page] svg .du{fill:color-mix(in srgb,var(--ac2) 18%,transparent)}
+nav button{flex:1;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mu);font-size:12px;font-weight:500;text-align:center;transition:color .15s,transform .1s}
+nav button:active{transform:scale(.94)}
+nav svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--tx);font-weight:600}
 dialog{border:0;padding:0;margin:auto;border-radius:18px;background:var(--card);color:var(--tx);width:min(360px,calc(100vw - 40px));max-height:calc(100dvh - 40px);overflow:auto}
 dialog:modal{overscroll-behavior:contain}
 dialog::backdrop{background:rgba(0,0,0,.42);backdrop-filter:blur(6px);overflow:hidden;overscroll-behavior:contain}
@@ -295,12 +291,24 @@ if(mq.addEventListener)mq.addEventListener('change',()=>{if(S.theme==='auto')app
 
 /* ---------- helpers ---------- */
 const icons={
- home:'<path class="du" d="M4.5 10.5L12 4.25l7.5 6.25V19a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><path d="M9.75 21v-5.75a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5V21"/>',
- new:'<rect class="du" x="3.75" y="3.75" width="16.5" height="16.5" rx="5.25"/><path d="M12 8.25v7.5M8.25 12h7.5"/>',
- items:'<path class="du" d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l7 7a2 2 0 0 0 2.82 0l7.17-7.17a2 2 0 0 0 0-2.82Z"/><circle cx="7.5" cy="7.5" r="1.35" fill="currentColor" stroke="none"/>',
- set:'<path class="du" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3" fill="var(--nv)"/>'
+ home:[
+  '<path d="M4.5 10.5L12 4.25l7.5 6.25V19a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><path d="M9.75 21v-5.75a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5V21"/>',
+  '<path fill="currentColor" stroke="none" d="M10 21v-5.5a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.5 1.5V21h4a2 2 0 0 0 2-2v-8.8a2 2 0 0 0-.76-1.57l-6-4.73a2 2 0 0 0-2.48 0l-6 4.73A2 2 0 0 0 4 10.2V19a2 2 0 0 0 2 2z"/>'
+ ],
+ new:[
+  '<rect x="3.5" y="3.5" width="17" height="17" rx="5.25"/><path d="M12 8.25v7.5M8.25 12h7.5"/>',
+  '<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M8.5 3h7A5.5 5.5 0 0 1 21 8.5v7a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 15.5v-7A5.5 5.5 0 0 1 8.5 3zm3.5 4.25a.9.9 0 0 0-.9.9v2.95H8.15a.9.9 0 1 0 0 1.8h2.95v2.95a.9.9 0 1 0 1.8 0V12.9h2.95a.9.9 0 1 0 0-1.8H12.9V8.15a.9.9 0 0 0-.9-.9z"/>'
+ ],
+ items:[
+  '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l7 7a2 2 0 0 0 2.82 0l7.17-7.17a2 2 0 0 0 0-2.82Z"/><circle cx="7.5" cy="7.5" r="1.4" fill="currentColor" stroke="none"/>',
+  '<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l7 7a2 2 0 0 0 2.82 0l7.17-7.17a2 2 0 0 0 0-2.82zM7.5 5.9a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"/>'
+ ],
+ set:[
+  '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  '<path fill="currentColor" fill-rule="evenodd" stroke="none" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zm-.22 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"/>'
+ ]
 };
-const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;
+const ic=(k,on)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k][on?1:0]}</svg>`;
 const TITLES={home:'Home',new:'New invoice',items:'Items',set:'Settings',inv:'Invoice'};
 const isOver=i=>!i.paid&&/^\d{4}-\d{2}-\d{2}$/.test(i.due||'')&&i.due<iso(new Date());
 const status=i=>i.paid?['paid','Paid']:(isOver(i)?['over','Overdue']:['','Unpaid']);
@@ -364,7 +372,7 @@ function render(f){
   const app=$('#app');app.className=view==='new'?'hasbar':'';
   app.innerHTML=({home,new:newInv,items,set:()=>S.setup?settings():onboard(),inv:invView})[view]();
   const nv=$('#nav');nv.hidden=!S.setup;
-  nv.innerHTML=!S.setup?'':`<div class="navin">${[['home','Home','Home'],['new','New','New invoice'],['items','Items','Items'],['set','Settings','Settings']].map(([k,l,a])=>{const on=view===k||(view==='inv'&&k==='home');return `<button type="button" data-fk="nav-${k}" aria-label="${a}" ${on?'aria-current="page"':''} onclick="go('${k}')"><span class="navic">${ic(k)}</span><span>${l}</span></button>`}).join('')}</div>`;
+  nv.innerHTML=!S.setup?'':`<div class="navin">${[['home','Home','Home'],['new','New','New invoice'],['items','Items','Items'],['set','Settings','Settings']].map(([k,l,a])=>{const on=view===k||(view==='inv'&&k==='home');return `<button type="button" data-fk="nav-${k}" aria-label="${a}" ${on?'aria-current="page"':''} onclick="go('${k}')">${ic(k,on)}<span>${l}</span></button>`}).join('')}</div>`;
   if(view==='new'){drawRes();drawSel();upTot();drawRep()}
   if(view==='items')drawItems();
   if(view==='set')drawPrev();
