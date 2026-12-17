@@ -87,12 +87,14 @@ Minimum text size is 12 px.
 
 | Screen | Layout | Edge cases |
 |---|---|---|
-| Setup | 4 steps with progress bar and live preview; Back; Skip on optional steps | Name is required (inline error, focus moves to the field). Restore from backup on the first screen. |
+| Welcome | Logo mark, title, one sentence, **Create account** (primary) and **Sign in** (secondary). First screen for anyone who is not signed in. No bottom nav. | Existing local-only users see it too; their invoices upload when they create or sign in to an account. |
+| Account screens | Create account, Sign in, Reset your password, Check your email, Choose a new password. Same `.ob` layout as setup: Back, h1, one sentence, fields, one primary button, quiet links. Password field has a Show/Hide toggle. | Errors say what to do and sit under the field (`role="alert"`). Wrong password, taken email, weak password, rate limit and offline each have their own message. Expired links land on Sign in with a toast. |
+| Setup | 4 steps with progress bar and live preview; Back (from step 2); Skip on optional steps. Runs only for a brand-new account, after sign-up. | Name is required (inline error, focus moves to the field). "Have a backup file? Restore it" on the first step. Signing in on a second phone skips setup because the business details come from the account. |
 | Home (`Invoices`) | Title, hero summary card, overdue pill, month total, New invoice CTA, quiet nudge, filter with Unpaid count, search (4+ invoices), paginated list (30/page) | Empty list has a message per filter. Overdue sorts first under Unpaid and shows overdue days. Long names truncate with an ellipsis. |
 | New invoice | Full-focus sheet (bottom nav hidden): top bar with Back & Clear, customer & number, recent customer chips, search, item list (or 1-tap starter packs when empty), selected items with direct quantity input, `-`/`+`, and live price override, extras, quick due-date chips, frosted create bar | "Repeat last order" when the customer has a past invoice. Editing an item's usual price in Items syncs into uncustomized draft prices. Supports editing existing invoices in place without burning numbers. |
 | Invoice / Receipt | Back and status pill (shows overdue days when late), 1-row share dock (Send picture, Send text / Send receipt, Copy), editorial paper with 1-tap account copy (omitted on Paid receipts), mark paid or unpaid, Send payment reminder (overdue), Edit, Duplicate, Print / PDF, Delete | Paid invoices automatically switch to Receipt mode (`Receipt` heading, `PAID IN FULL`, paid date, no bank account block). Image is pre-rendered cleanly when opening. |
 | Items | Add form, search, starter packs when empty, `+ New invoice` action, compact list, edit dialog | Duplicate item names blocked with clear guidance. Saving an updated item price keeps drafts synced unless manually overridden. Remove has Undo. |
-| Settings | Preview, brand, contact, bank, currency & number prefix, footer, appearance, backup & CSV export, install, about | Custom colour is always readable. Backup shows invoice/item counts, storage size, and last backup date. 3 monochrome bottom tabs (`Invoices`, `Items`, `Settings`). |
+| Settings | Preview, brand, contact, bank, currency & number prefix, footer, appearance, account (email, sync status, Sync now, Sign out), backup & CSV export, install, about | Custom colour is always readable. Backup shows invoice/item counts, storage size, and last backup date. 3 monochrome bottom tabs (`Invoices`, `Items`, `Settings`). |
 
 **Shared invoice image.** 1080 px wide, height follows content, drawn on a canvas with the same layout as the on-screen paper. Shared through the Web Share API (WhatsApp appears in the share sheet). Where file sharing is not available (desktop), it downloads and the toast tells the user to attach it.
 
@@ -126,7 +128,12 @@ Still worth doing by hand: a pass with TalkBack on Android and VoiceOver on iOS.
 ## Behaviour that is easy to break
 
 - Storage key `qi1` in `localStorage`. Data shape is in `defaults()`. Keep old fields when changing it.
-- Dates use the local day, not UTC (Lagos is UTC+1; UTC dates were wrong after midnight).
+- Sync keys: `qi-auth` (session, written by `sync.js`) and `qi-sync` (which account this phone's data belongs to). Signing in to a different account wipes the local copy first so two businesses never mix.
+- Every invoice and item has `u` (last edit time), set automatically in `save()` by comparing with the previous copy. Deleted records leave a `tomb` entry for 90 days. `bizU` does the same for business details. Do not write to `S` and skip `save()`, or the edit will not sync.
+- New ids come from `nextId()`: time plus a random tail, so two phones cannot hand out the same id. Never use `Date.now()` for an id.
+- Theme, snooze flags and last-backup time are per phone and are not uploaded.
+- The Content-Security-Policy in `vercel.json` allows `connect-src` to the Supabase project only. Any new outside host must be added there.
+- Passwords are never stored by the app. Only the session token is kept, in `qi-auth`.- Dates use the local day, not UTC (Lagos is UTC+1; UTC dates were wrong after midnight).
 - After changing `index.html`, bump `V` in `sw.js` if you add precached files.
 - Fonts are cached for a year; rename the file if you replace one.
 

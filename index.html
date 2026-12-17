@@ -195,6 +195,9 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--bad)}
 .ob .bot{margin-top:26px;display:flex;flex-direction:column;gap:6px}
 .dots{display:flex;gap:6px;margin-bottom:14px}.dots i{height:4px;flex:1;border-radius:3px;background:var(--bd)}.dots i.on{background:var(--tx)}
 .ob input{font-size:18px}
+.pwrow{position:relative}.pwrow input{padding-right:80px}
+.pwt{position:absolute;right:4px;top:0;min-height:48px;min-width:68px;padding:0 14px;color:var(--mu);font-size:14.5px;font-weight:600;text-align:center}
+.ob .hint{margin:6px 2px 0}
 
 /* Nav, dialog, toast */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--nv);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -220,6 +223,7 @@ dialog .in input,dialog .in textarea{background:var(--bg);border-color:transpare
 <nav id="nav" aria-label="Main"></nav>
 <dialog id="dlg" aria-labelledby="dh" closedby="any"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="/sync.js"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -235,7 +239,8 @@ const nice=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric
 const DAY=864e5;
 const safeHex=h=>{const s=String(h||'').trim();if(/^#[0-9a-f]{6}$/i.test(s))return s.toLowerCase();if(/^#[0-9a-f]{3}$/i.test(s))return('#'+[...s.slice(1)].map(c=>c+c).join('')).toLowerCase();return '#0b6b4a'};
 const safeLogo=u=>/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(String(u||''))?u:'';
-const nextId=arr=>Math.max(Date.now(),...(arr||[]).map(x=>Number(x&&x.id)||0))+1;
+/* Time plus a random tail, so two phones never hand out the same id. Stays far below the safe-integer limit. */
+const nextId=arr=>Math.max(Date.now()*1000+Math.floor(Math.random()*1000),...(arr||[]).map(x=>(Number(x&&x.id)||0)+1));
 
 /* ---------- colour: keep any brand colour readable ---------- */
 const hexRgb=h=>{h=safeHex(h).replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
@@ -258,7 +263,7 @@ const STARTERS={
  'Retail Shop':[['Standard unit',1000],['Wholesale pack',8500],['Gift wrapping',500],['Delivery',1500]],
  'Services':[['Consultation',10000],['Standard service',25000],['Call-out / transport',4000],['Materials',8000]]
 };
-const defaults=()=>({setup:0,v2:1,theme:'light',lastBackup:0,biz:{name:'',phone:'',email:'',address:'',tin:'',bn:'',an:'',ac:'',bank:'',note:'Thank you for your business',color:'#0b6b4a',logo:'',cur:'NGN',pfx:''},n:1,invoices:[],items:[]});
+const defaults=()=>({setup:0,v2:1,theme:'light',lastBackup:0,bizU:0,tomb:[],biz:{name:'',phone:'',email:'',address:'',tin:'',bn:'',an:'',ac:'',bank:'',note:'Thank you for your business',color:'#0b6b4a',logo:'',cur:'NGN',pfx:''},n:1,invoices:[],items:[]});
 function sanitizeState(d,strict){
  if(!d||typeof d!=='object'||!d.biz||typeof d.biz!=='object')return null;
  if(strict&&(!Array.isArray(d.items)||!Array.isArray(d.invoices)))return null;
@@ -274,7 +279,7 @@ function sanitizeState(d,strict){
  const items=(Array.isArray(d.items)?d.items:base.items).filter(x=>x&&typeof x==='object'&&str(x.name).trim()).map(x=>{
   let id=Math.floor(Number(x.id));if(!Number.isFinite(id)||id<=0||seenI.has(id))id=nextI;
   seenI.add(id);if(id>=nextI)nextI=id+1;
-  return{id,name:str(x.name).trim(),price:num(x.price,0)};
+  return{id,name:str(x.name).trim(),price:num(x.price,0),u:num(x.u,0)};
  });
  const seenV=new Set();let nextV=1,maxNo=0;
  const invoices=(Array.isArray(d.invoices)?d.invoices:[]).filter(i=>i&&typeof i==='object'&&str(i.c).trim()&&Array.isArray(i.lines)).map(i=>{
@@ -284,17 +289,134 @@ function sanitizeState(d,strict){
   seenV.add(id);if(id>=nextV)nextV=id+1;
   const no=Math.max(1,Math.floor(Number(i.no)||1));if(no>maxNo)maxNo=no;
   const paid=Boolean(i.paid);
-  return{id,no,c:str(i.c).trim(),ph:str(i.ph).trim(),lines,fee:num(i.fee,0),disc:num(i.disc,0),due:dt(i.due),date:dt(i.date)||iso(new Date()),paid,paidOn:paid?(dt(i.paidOn)||iso(new Date())):null};
+  return{id,no,c:str(i.c).trim(),ph:str(i.ph).trim(),lines,fee:num(i.fee,0),disc:num(i.disc,0),due:dt(i.due),date:dt(i.date)||iso(new Date()),paid,paidOn:paid?(dt(i.paidOn)||iso(new Date())):null,u:num(i.u,0)};
  }).filter(Boolean);
  const theme=['light','dark','auto'].includes(d.theme)?d.theme:'light';
- const out={setup:d.setup?1:0,v2:1,theme,lastBackup:num(d.lastBackup,0),biz,n:Math.max(maxNo+1,Math.floor(num(d.n,1))||1),invoices,items};
+ const tomb=(Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&typeof t.k==='string'&&/^[it]\d+$/.test(t.k)).map(t=>({k:t.k,u:num(t.u,0)}));
+ const out={setup:d.setup?1:0,v2:1,theme,lastBackup:num(d.lastBackup,0),bizU:num(d.bizU,0),tomb,biz,n:Math.max(maxNo+1,Math.floor(num(d.n,1))||1),invoices,items};
  if(Number(d.snoozeBk)>0)out.snoozeBk=Number(d.snoozeBk);
  if(Number(d.snoozeIn)>0)out.snoozeIn=Number(d.snoozeIn);
  return out;
 }
 function load(){try{const d=JSON.parse(localStorage.getItem('qi1'));const s=sanitizeState(d,false);if(s)return s}catch(e){}return defaults()}
-function save(){try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){toast('Couldn’t save on this phone. Free up some space, then try again.')}}
-let S=load(),view='home',filter='all',draft=null,openId=null,qHome='',homeLim=30,q2='',step=0,ip=null,busy=false,cb=null,toastFn=null,toastT=0;
+function save(){
+ stamp();
+ try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){toast('Couldn’t save on this phone. Free up some space, then try again.')}
+ if(QIC.user()&&canon(pack(S))!==synced)schedule();
+}
+let S=load(),view='home',filter='all',draft=null,openId=null,qHome='',homeLim=30,q2='',step=1,ip=null,busy=false,cb=null,toastFn=null,toastT=0;
+let au={mode:'welcome',email:'',busy:false,sent:null};
+
+/* ---------- accounts and sync ----------
+   Each phone keeps working from its own copy (offline first). Every invoice and item carries an
+   edit time (u). Deleted ones leave a small marker (tomb). Merging two copies keeps the newest
+   version of each record, so two phones never overwrite each other wholesale. */
+const META='qi-sync',DAY90=90*864e5;
+const meta=()=>{try{return JSON.parse(localStorage.getItem(META))||{}}catch(e){return{}}};
+const setMeta=o=>{try{localStorage.setItem(META,JSON.stringify({...meta(),...o}))}catch(e){}};
+const canon=o=>Array.isArray(o)?'['+o.map(canon).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}':JSON.stringify(o);
+const pack=s=>({setup:s.setup?1:0,v2:1,biz:s.biz,bizU:s.bizU||0,n:s.n,invoices:s.invoices.slice().sort((a,b)=>a.id-b.id),items:s.items.slice().sort((a,b)=>a.id-b.id),tomb:(s.tomb||[]).slice().sort((a,b)=>a.k<b.k?-1:1)});
+const recKey=r=>{const{u,...x}=r;return JSON.stringify(x)};
+const mkSnap=()=>{const m={};S.invoices.forEach(r=>m['i'+r.id]=recKey(r));S.items.forEach(r=>m['t'+r.id]=recKey(r));return m};
+let snap=mkSnap(),bizH=JSON.stringify(S.biz),synced='',syncSt='',lastOk=0,syncing=false,syncP=null,again=false,syncT=0,lastTry=0;
+function stamp(){
+ const now=Date.now(),cur=mkSnap();
+ S.invoices.forEach(r=>{if(snap['i'+r.id]!==cur['i'+r.id])r.u=now});
+ S.items.forEach(r=>{if(snap['t'+r.id]!==cur['t'+r.id])r.u=now});
+ if(!Array.isArray(S.tomb))S.tomb=[];
+ for(const k in snap)if(!(k in cur))S.tomb.push({k,u:now});
+ S.tomb=S.tomb.filter(t=>!(t.k in cur)&&t.u>now-DAY90);
+ const h=JSON.stringify(S.biz);if(h!==bizH){S.bizU=now;bizH=h}
+ snap=cur;
+}
+function merge(L,R){
+ const tomb=new Map();
+ [...(R.tomb||[]),...(L.tomb||[])].forEach(t=>{const o=tomb.get(t.k);if(!o||t.u>o.u)tomb.set(t.k,t)});
+ const uni=(a,b,p)=>{const m=new Map();[...a,...b].forEach(r=>{const o=m.get(r.id);if(!o||(r.u||0)>(o.u||0))m.set(r.id,r)});return[...m.values()].filter(r=>{const t=tomb.get(p+r.id);return!t||t.u<(r.u||0)}).sort((x,y)=>x.id-y.id)};
+ const invoices=uni(L.invoices,R.invoices,'i');
+ const byName=new Map();
+ uni(L.items,R.items,'t').forEach(r=>{const k=r.name.toLowerCase(),o=byName.get(k);if(!o||(r.u||0)>(o.u||0))byName.set(k,r)});
+ const items=[...byName.values()].sort((x,y)=>x.id-y.id);
+ const useR=(R.bizU||0)>(L.bizU||0)||((R.bizU||0)===(L.bizU||0)&&!L.setup&&R.setup);
+ const maxNo=invoices.reduce((a,i)=>Math.max(a,i.no),0);
+ return{setup:(L.setup||R.setup)?1:0,biz:useR?R.biz:L.biz,bizU:Math.max(L.bizU||0,R.bizU||0),n:Math.max(L.n||1,R.n||1,maxNo+1),invoices,items,tomb:[...tomb.values()].filter(t=>t.u>Date.now()-DAY90)};
+}
+function applyMerged(m){
+ Object.assign(S,m,{v2:1});
+ snap=mkSnap();bizH=JSON.stringify(S.biz);
+ try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){}
+}
+function setSt(s){syncSt=s;if(s==='ok')lastOk=Date.now();const e=$('#syncst');if(e)e.textContent=stText()}
+function stText(){
+ if(syncSt==='busy')return 'Syncing…';
+ if(syncSt==='off')return 'Offline. Your changes will sync when you reconnect.';
+ if(syncSt==='err')return 'Couldn’t sync just now. Your invoices are safe on this phone.';
+ if(syncSt==='ok'){const s=Math.round((Date.now()-lastOk)/1000);return 'Synced '+(s<60?'just now':s<3600?Math.floor(s/60)+' min ago':'at '+new Date(lastOk).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))}
+ return 'Saved in your account.';
+}
+function schedule(){clearTimeout(syncT);syncT=setTimeout(()=>syncNow(),1500)}
+function syncNow(){
+ if(!QIC.user())return Promise.resolve();
+ if(syncing){again=true;return syncP}
+ return syncP=syncRun();
+}
+async function syncRun(){
+ syncing=true;lastTry=Date.now();setSt('busy');
+ try{
+  for(let n=0;n<4;n++){
+   const r=await QIC.get();
+   if(!r){
+    if(!S.setup&&!S.invoices.length){synced=canon(pack(S));break}
+    if(await QIC.create(pack(S))){synced=canon(pack(S));break}
+    continue;
+   }
+   const remote=sanitizeState(r.data,false)||{...defaults(),setup:0};
+   const before=canon(pack(S)),m=merge(S,remote),after=canon(pack({...S,...m}));
+   if(before!==after){
+    applyMerged(m);
+    if(view!=='new'&&!$('#dlg').open)render(0);
+   }
+   if(after===canon(pack(remote))){synced=after;break}
+   if(await QIC.update(pack(S),r.version)){synced=after;break}
+  }
+  setSt('ok');
+ }catch(e){
+  if(!QIC.user()){setSt('');toast('Please sign in again.');render(1)}
+  else setSt(e&&e.net?'off':'err');
+ }
+ syncing=false;
+ if(again){again=false;schedule()}
+}
+function wipeLocal(){
+ const th=S.theme;S=defaults();S.theme=th;draft=null;openId=null;filter='all';qHome='';
+ snap=mkSnap();bizH=JSON.stringify(S.biz);synced='';imgCache=null;warmKey=null;warmPromise=null;
+ try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){}
+}
+async function afterAuth(){
+ const u=QIC.user();if(!u)return;
+ const m=meta();
+ if(m.uid&&m.uid!==u.id)wipeLocal(); /* different account on this phone: never mix the two */
+ setMeta({uid:u.id});
+ au={mode:'welcome',email:'',busy:false,sent:null};
+ await syncNow();
+ view=S.setup?'home':'set';step=1;render(1);scrollTo(0,0);
+}
+function signOutAsk(){
+ confirmBox('Sign out of Quick Invoice? Your invoices stay safe in your account. Sign in again to see them.','Sign out','Stay signed in',async()=>{
+  await syncNow();await new Promise(r=>setTimeout(r,60));
+  if(syncSt!=='ok'){
+   confirmBox('Your latest changes haven’t reached your account yet. If you sign out now they will be lost.','Sign out anyway','Stay signed in',doSignOut,1);
+   return;
+  }
+  doSignOut();
+ });
+}
+async function doSignOut(){
+ await QIC.signOut();wipeLocal();setMeta({uid:null});
+ au={mode:'welcome',email:'',busy:false,sent:null};step=1;view='home';render(1);scrollTo(0,0);
+}
+addEventListener('online',()=>{if(QIC.user())syncNow()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&QIC.user()&&Date.now()-lastTry>30000)syncNow()});
 
 /* ---------- theme ---------- */
 const mq=matchMedia('(prefers-color-scheme:dark)');
@@ -385,13 +507,14 @@ function toastAct(){const f=toastFn;$('#toast').replaceChildren();if(f)f()}
 /* ---------- render ---------- */
 function go(v){view=v;if(v==='home')homeLim=30;if(v==='new'&&!draft){draft={c:'',ph:'',q:{},p:{},fee:'',disc:'',due:dueIn(7),s:'',all:0}}q2='';render(1);scrollTo(0,0)}
 function render(f){
- if(!S.setup)view='set';
+ if(!QIC.user()||au.mode==='reset')view='auth';
+ else{if(view==='auth')view=S.setup?'home':'set';if(!S.setup)view='set'}
  if(view==='inv'&&!S.invoices.some(x=>x.id===openId))view='home';
  applyTheme();
  const run=()=>{
   const app=$('#app');app.className=view==='new'?'hasbar':'';
-  app.innerHTML=({home,new:newInv,items,set:()=>S.setup?settings():onboard(),inv:invView})[view]();
-  const nv=$('#nav');nv.hidden=!S.setup||view==='new';
+  app.innerHTML=({home,new:newInv,items,set:()=>S.setup?settings():onboard(),inv:invView,auth:authScreen})[view]();
+  const nv=$('#nav');nv.hidden=!S.setup||view==='new'||view==='auth';
   nv.innerHTML=nv.hidden?'':`<div class="navin">${[['home','Invoices','Invoices'],['items','Items','Items'],['set','Settings','Settings']].map(([k,l,a])=>{const on=view===k||(view==='inv'&&k==='home');return `<button type="button" data-fk="nav-${k}" aria-label="${a}" ${on?'aria-current="page"':''} onclick="go('${k}')">${ic(k,on)}<span>${l}</span></button>`}).join('')}</div>`;
   if(view==='new'){drawRes();drawSel();upTot();drawRep()}
   if(view==='items')drawItems();
@@ -399,15 +522,15 @@ function render(f){
   if(view==='inv'){const i=S.invoices.find(x=>x.id===openId);if(i)warm(i)}
  };
  if(f)run();else keep(run);
- const tBase=view==='new'&&draft&&draft.editId?'Edit invoice':(S.setup?TITLES[view]:'Set up');
+ const tBase=view==='auth'?({welcome:'Welcome',signup:'Create account',signin:'Sign in',forgot:'Reset password',sent:'Check your email',reset:'New password'}[au.mode]||'Welcome'):view==='new'&&draft&&draft.editId?'Edit invoice':(S.setup?TITLES[view]:'Set up');
  document.title=tBase+' | Quick Invoice';
- if(f){const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}if(view==='set'&&!S.setup){const e=$('.ob input:not([type=file])');if(e)e.focus({preventScroll:true})}}
+ if(f){const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}if((view==='set'&&!S.setup)||view==='auth'){const e=$('.ob input:not([type=file])');if(e)e.focus({preventScroll:true})}}
 }
 
 /* ---------- home ---------- */
 function nudge(){
  const now=Date.now();
- if(S.invoices.length>=3&&(!S.lastBackup||now-S.lastBackup>30*DAY)&&!(S.snoozeBk>now))
+ if(!QIC.user()&&S.invoices.length>=3&&(!S.lastBackup||now-S.lastBackup>30*DAY)&&!(S.snoozeBk>now))
   return `<div class="card note"><b>Back up your invoices</b><div class="mu">They are saved on this phone only. Save a backup file so you never lose your records.</div><div class="two" style="margin-top:6px"><button type="button" class="btn s g" onclick="saveBackup()">Save backup</button><button type="button" class="btn s g" onclick="snooze('Bk',7)">Later</button></div></div>`;
  if(S.invoices.length>=1&&!standalone()&&!(S.snoozeIn>now)){
   if(ip)return `<div class="card note"><b>Install Quick Invoice</b><div class="mu">Add it to your home screen for one-tap access and offline use.</div><div class="two" style="margin-top:6px"><button type="button" class="btn s g" onclick="doInstall()">Install app</button><button type="button" class="btn s g" onclick="snooze('In',14)">Not now</button></div></div>`;
@@ -866,14 +989,14 @@ function finish(){if(!S.biz.name.trim()){step=1;render(1);return}S.setup=1;save(
 function onboard(){
  const b=S.biz,lg=safeLogo(b.logo),logoRow=`<div class="row" style="margin-top:16px"><span class="mu">${lg?'Logo added':'No logo yet'}</span><div class="row" style="gap:8px">${lg?`<button type="button" class="btn g s" onclick="rmLogo()">Remove</button>`:''}<button type="button" class="btn g s" onclick="$('#lf').click()">${lg?'Change logo':'Upload logo'}</button></div><input id="lf" type="file" accept="image/*" hidden onchange="logo(this)"></div>`;
  const T=[
-  ['Quick Invoice','Create clean invoices in seconds and send them on WhatsApp. Set up your business once.',''],
+  null,
   ['What’s your business called?','This appears at the top of every invoice.',fld('name','Business name','e.g. Kemi Foods','autocomplete="organization" aria-describedby="e-nm"')+'<div class="err" id="e-nm" role="alert" hidden></div>'],
   ['Make it yours','Add your logo and choose a colour. You can skip the logo.',`<div id="prev"></div>${logoRow}<div style="margin-top:8px"><div class="mu" id="cl" style="margin:8px 2px 4px">Colour</div>${swatches()}</div>`],
   ['How can customers reach you?','Shown under your business name.',fld('phone','Phone number','0801 234 5678','type="tel" autocomplete="tel"')+fld('address','Address','Shop 4, Main Market, Lagos','autocomplete="street-address"')+fld('email','Email (optional)','name@business.com','type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false"')],
   ['Where should customers pay?','Your bank details appear on every invoice.',fld('bn','Bank name','e.g. GTBank','autocomplete="off"')+fld('an','Account number','0123456789','inputmode="numeric" autocomplete="off"')+fld('ac','Account name','Business Name Ltd','autocomplete="off"')],
   ['You’re all set','This is how every invoice will start. You can change anything later in Settings.','<div id="prev"></div>']
  ],[t,s,body]=T[step];
- return `<form class="ob" onsubmit="event.preventDefault();${step===5?'finish()':'nx()'}">${step>0&&step<5?`<div class="dots" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`:''}${step>0?`<div><button type="button" class="lnk" onclick="bk2()">‹ Back</button></div>`:`<img class="mark" src="/logo/mark.svg" alt="" width="72" height="72">`}<h1>${t}</h1><p class="sub">${s}</p>${body}<div class="bot">${step===0?`<button type="submit" class="btn">Get started</button><button type="button" class="btn g" onclick="rsAsk()">Restore from backup</button>`:step===5?`<button type="submit" class="btn">Start invoicing</button>`:`<button type="submit" class="btn">Continue</button>${step>=2?`<button type="button" class="lnk" onclick="nx()">Skip for now</button>`:''}`}</div></form>`;
+ return `<form class="ob" onsubmit="event.preventDefault();${step===5?'finish()':'nx()'}">${step<5?`<div class="dots" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`:''}${step>1?`<div><button type="button" class="lnk" onclick="bk2()">‹ Back</button></div>`:''}<h1>${t}</h1><p class="sub">${s}</p>${body}<div class="bot">${step===5?`<button type="submit" class="btn">Start invoicing</button>`:`<button type="submit" class="btn">Continue</button>${step>=2?`<button type="button" class="lnk" onclick="nx()">Skip for now</button>`:`<button type="button" class="lnk" onclick="rsAsk()">Have a backup file? Restore it</button>`}`}</div></form>`;
 }
 function settings(){
  const b=S.biz,lg=safeLogo(b.logo),lb=S.lastBackup?'Last backup: '+nice(iso(new Date(S.lastBackup))):'No backup yet.',noNm=!b.name.trim();
@@ -887,7 +1010,8 @@ function settings(){
  <h2 class="sec">Where customers pay you</h2><div class="card">${fld('bn','Bank name','e.g. GTBank','autocomplete="off"')}${fld('an','Account number','0123456789','inputmode="numeric" autocomplete="off"')}${fld('ac','Account name','Business Name Ltd','autocomplete="off"')}</div>
  <h2 class="sec">Invoice format & footer</h2><div class="card"><div class="mu" style="margin-bottom:6px">Currency</div><div class="chips three" style="margin-top:0;margin-bottom:12px" role="group" aria-label="Currency">${CURRENCIES.map(([sym,code])=>`<button type="button" class="chip" aria-pressed="${(b.cur||'NGN')===code}" onclick="setCur('${code}')">${esc(sym)} ${code}</button>`).join('')}</div>${fld('pfx','Number prefix (optional)','e.g. INV-','autocomplete="off" maxlength="10"')}${fld('note','Message at the bottom','Thank you for your business')}${fld('tin','TIN or RC number (optional)','Leave empty if you have none')}</div>
  <h2 class="sec">Appearance</h2><div class="card"><div class="seg" role="group" aria-label="Appearance" style="margin:0">${[['light','Light'],['dark','Dark'],['auto','Match phone']].map(([t,l])=>`<button type="button" data-fk="th-${t}" aria-pressed="${(S.theme||'light')===t}" onclick="setTheme('${t}')">${l}</button>`).join('')}</div></div>
- <h2 class="sec">Backup & export</h2><div class="card"><div class="mu">Saved on this phone (${S.invoices.length} invoices, ${S.items.length} items, ${kb} KB). ${lb}</div><div class="gap"><button type="button" class="btn g" onclick="saveBackup()">Save backup file</button><button type="button" class="btn g" onclick="bk()">Copy backup text</button><button type="button" class="btn g" onclick="exportCsv()">Export spreadsheet (CSV)</button><button type="button" class="btn g" onclick="rsAsk()">Restore from backup</button></div></div>
+ <h2 class="sec">Account</h2><div class="card"><div class="row"><div class="grow"><b class="t">${esc((QIC.user()||{}).email||'')}</b><div class="mu sm" id="syncst" role="status">${esc(stText())}</div></div></div><div class="gap"><button type="button" class="btn g" onclick="syncNow()">Sync now</button><button type="button" class="btn g" onclick="signOutAsk()">Sign out</button></div></div>
+ <h2 class="sec">Backup & export</h2><div class="card"><div class="mu">Your invoices are saved in your account. This is an extra copy you can keep (${S.invoices.length} invoices, ${S.items.length} items, ${kb} KB). ${lb}</div><div class="gap"><button type="button" class="btn g" onclick="saveBackup()">Save backup file</button><button type="button" class="btn g" onclick="bk()">Copy backup text</button><button type="button" class="btn g" onclick="exportCsv()">Export spreadsheet (CSV)</button><button type="button" class="btn g" onclick="rsAsk()">Restore from backup</button></div></div>
  ${inst}
  <div class="row" style="margin-top:28px;justify-content:flex-start"><img src="/logo/mark.svg" alt="" width="36" height="36"><div><b>Quick Invoice</b><div class="mu sm">Version 2</div></div></div>`;
 }
@@ -909,14 +1033,60 @@ function saveBackup(){
 }
 function rsAsk(){dlg(`<form onsubmit="event.preventDefault();rs()"><h1 class="dh" id="dh">Restore from backup</h1><label for="rf">Choose a backup file</label><input id="rf" type="file" accept="application/json,.json" autofocus onchange="rsFile(this)"><label for="rb">Or paste the backup text</label><textarea id="rb" rows="4" placeholder="Paste your backup here" aria-describedby="e-r" oninput="clr('e-r','rb')"></textarea><div class="err" id="e-r" role="alert" hidden></div><div class="gap"><button type="submit" class="btn">Restore</button><button type="button" class="btn g" onclick="closeDlg()">Cancel</button></div></form>`)}
 function rsFile(el){const f=el.files&&el.files[0];if(!f)return;if(f.size>5*1024*1024){fail('e-r','That file is too large to be a Quick Invoice backup.','rb');el.value='';return}const r=new FileReader();r.onload=()=>{$('#rb').value=r.result;clr('e-r','rb')};r.onerror=()=>fail('e-r','Couldn’t read that file.','rb');r.readAsText(f);el.value=''}
-function rs(){try{const raw=JSON.parse($('#rb').value),clean=sanitizeState(raw,true);if(!clean)throw 0;S=clean;S.setup=1;save();persist();draft=null;closeDlg();go('home');toast('Backup restored')}catch(e){fail('e-r','This isn’t a Quick Invoice backup. Choose the file, or paste all of the text you copied.','rb')}}
+function rs(){try{const raw=JSON.parse($('#rb').value),clean=sanitizeState(raw,true);if(!clean)throw 0;S=clean;S.setup=1;snap=mkSnap();bizH=JSON.stringify(S.biz);save();persist();draft=null;closeDlg();go('home');toast('Backup restored')}catch(e){fail('e-r','This isn’t a Quick Invoice backup. Choose the file, or paste all of the text you copied.','rb')}}
 function logo(el){const f=el.files&&el.files[0];el.value='';if(!f)return;if(!f.type.startsWith('image/')){toast('Choose a PNG or JPG image.');return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{if(!im.width||!im.height){toast('Couldn’t read that image. Try a PNG or JPG.');return}const s=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.biz.logo=c.toDataURL('image/png');save();render()};im.onerror=()=>toast('Couldn’t read that image. Try a PNG or JPG.');im.src=r.result};r.onerror=()=>toast('Couldn’t read that image. Try a PNG or JPG.');r.readAsDataURL(f)}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;if(view==='set'||view==='home')render()});
 addEventListener('appinstalled',()=>{ip=null;toast('Quick Invoice is installed.');render()});
 function doInstall(){if(!ip)return;ip.prompt();ip.userChoice.finally(()=>{ip=null;render()})}
 
+/* ---------- welcome and account screens ---------- */
+const AUERR={invalid_credentials:'Email or password is not right. Check both, or reset your password.',user_already_exists:'There is already an account with this email. Sign in instead.',email_exists:'There is already an account with this email. Sign in instead.',weak_password:'Choose a longer, stronger password.',email_not_confirmed:'Confirm your email first. Open the link we sent you, then sign in.',over_email_send_rate_limit:'Too many emails sent. Wait a few minutes, then try again.',over_request_rate_limit:'Too many attempts. Wait a few minutes, then try again.',email_address_invalid:'Enter a valid email address.',same_password:'Choose a password you haven’t used before.',offline:'No internet connection. Connect and try again.'};
+const auMsg=e=>AUERR[e&&e.key]||(e&&e.net?AUERR.offline:'Couldn’t reach your account. Try again in a moment.');
+function auGo(m){au.mode=m;au.sent=null;render(1);scrollTo(0,0)}
+function togglePw(b){const i=$('#au-pw');if(!i)return;const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',show?'Hide password':'Show password')}
+function authScreen(){
+ const m=au.mode,err='<div class="err" id="e-au" role="alert" hidden></div>';
+ const back=to=>`<div><button type="button" class="lnk" onclick="auGo('${to}')">‹ Back</button></div>`;
+ const em=`<label for="au-em">Email</label><input id="au-em" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@email.com" value="${esc(au.email)}" aria-describedby="e-au" oninput="au.email=this.value;clr('e-au','au-em')">`;
+ const pw=(l,ac,hint)=>`<label for="au-pw">${l}</label><div class="pwrow"><input id="au-pw" type="password" autocomplete="${ac}" aria-describedby="e-au${hint?' h-pw':''}" oninput="clr('e-au','au-pw')"><button type="button" class="pwt" aria-pressed="false" aria-label="Show password" onclick="togglePw(this)">Show</button></div>${hint?`<div class="mu sm hint" id="h-pw">${hint}</div>`:''}`;
+ const form=(t,sub,body,btn,foot,bk)=>`<form class="ob" novalidate onsubmit="event.preventDefault();authGo()">${bk||''}<h1>${t}</h1><p class="sub">${sub}</p>${body}${err}<div class="bot"><button type="submit" class="btn" id="au-btn" data-l="${btn}">${btn}</button>${foot||''}</div></form>`;
+ if(m==='signup')return form('Create your account','Use your email and a password. Sign in on any phone to continue where you left off.',em+pw('Password','new-password','At least 8 characters.'),'Create account',`<button type="button" class="lnk" onclick="auGo('signin')">Already have an account? Sign in</button>`,back('welcome'));
+ if(m==='signin')return form('Welcome back','Sign in to see your invoices.',em+pw('Password','current-password'),'Sign in',`<button type="button" class="lnk" onclick="auGo('forgot')">Forgot your password?</button><button type="button" class="lnk" onclick="auGo('signup')">New here? Create an account</button>`,back('welcome'));
+ if(m==='forgot')return form('Reset your password','Enter your email and we’ll send you a link to choose a new password.',em,'Send reset link','',back('signin'));
+ if(m==='reset')return form('Choose a new password','You’ll stay signed in on this phone.',pw('New password','new-password','At least 8 characters.'),'Save password');
+ if(m==='sent'){const rs=au.sent==='reset';return `<div class="ob">${back(rs?'signin':'signup')}<h1>Check your email</h1><p class="sub">${rs?'If there is an account for':'We sent a link to'} <b style="color:var(--tx)">${esc(au.email.trim())}</b>${rs?', we’ve sent a link to choose a new password.':'. Open it to confirm your email, then come back and sign in.'}</p><p class="mu">Nothing there? Look in your spam folder.</p><div class="bot"><button type="button" class="btn g" onclick="auGo('signin')">Go to sign in</button></div></div>`}
+ return `<div class="ob"><img class="mark" src="/logo/mark.svg" alt="" width="72" height="72"><h1>Quick Invoice</h1><p class="sub">Create clean invoices in seconds and send them on WhatsApp. Your invoices stay safe in your account, on any phone.</p><div class="bot"><button type="button" class="btn" onclick="auGo('signup')">Create account</button><button type="button" class="btn g" onclick="auGo('signin')">Sign in</button></div></div>`;
+}
+async function authGo(){
+ if(au.busy)return;
+ const m=au.mode,em=(au.email||'').trim(),pe=$('#au-pw'),pw=pe?pe.value:'';
+ if(m!=='reset'&&!/^\S+@\S+\.\S+$/.test(em))return fail('e-au','Enter a valid email address.','au-em');
+ if((m==='signup'||m==='reset')&&pw.length<8)return fail('e-au','Use at least 8 characters for your password.','au-pw');
+ if(m==='signin'&&!pw)return fail('e-au','Enter your password.','au-pw');
+ const btn=$('#au-btn'),lbl=btn.dataset.l;au.busy=true;btn.disabled=true;
+ btn.textContent={signup:'Creating account…',signin:'Signing in…',forgot:'Sending…',reset:'Saving…'}[m];
+ try{
+  if(m==='signup'){const r=await QIC.signUp(em,pw);if(r.session){await afterAuth();return}au.mode='sent';au.sent='signup';au.busy=false;render(1);return}
+  if(m==='signin'){await QIC.signIn(em,pw);await afterAuth();return}
+  if(m==='forgot'){await QIC.recover(em);au.mode='sent';au.sent='reset';au.busy=false;render(1);return}
+  if(m==='reset'){await QIC.setPassword(pw);toast('Password saved');await afterAuth();return}
+ }catch(e){
+  au.busy=false;const b=$('#au-btn');if(b){b.disabled=false;b.textContent=lbl}
+  fail('e-au',auMsg(e),/password|credentials|weak|same/.test((e&&e.key)||'')||m==='reset'?'au-pw':'au-em');
+  return;
+ }
+ au.busy=false;
+}
+
 render(0);
-if(S.setup&&/[?&]new=1/.test(location.search)){history.replaceState(null,'','/');go('new')}
+if(QIC.user())syncNow();
+function linkIn(){QIC.fromHash().then(h=>{
+ if(!h)return;
+ if(h.error){au.mode='signin';render(1);toast(h.error==='offline'?AUERR.offline:'That link has expired. Sign in, or ask for a new one.');return}
+ if(h.type==='recovery'){au.mode='reset';render(1)}else afterAuth();
+})}
+linkIn();addEventListener('hashchange',linkIn);
+if(S.setup&&QIC.user()&&/[?&]new=1/.test(location.search)){history.replaceState(null,'','/');go('new')}
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
 </body>
