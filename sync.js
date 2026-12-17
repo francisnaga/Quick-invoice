@@ -95,7 +95,7 @@ const QIC={
   },
   /* Succeeds only if nobody else saved since we read `version`. Returns false on a conflict. */
   async update(data,version){
-    const r=await authed('/rest/v1/workspaces?user_id=eq.'+ses.user.id+'&version=eq.'+version,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data})});
+    const r=await authed('/rest/v1/workspaces?select=version&user_id=eq.'+ses.user.id+'&version=eq.'+version,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data})});
     return Array.isArray(r)&&r.length>0;
   }
 };
