@@ -66,6 +66,7 @@ const QIC={
     const j=await post('/auth/v1/token?grant_type=password',{email,password});
     if(!adopt(j))throw fail('no session',500);
   },
+  resend(email){return post('/auth/v1/resend',{type:'signup',email})},
   recover(email){return post('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+'/'),{email})},
   async setPassword(password){await authed('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})})},
   async signOut(){
