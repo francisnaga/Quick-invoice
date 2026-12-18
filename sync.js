@@ -12,9 +12,12 @@ const now=()=>Math.floor(Date.now()/1000);
 
 function fail(msg,status,key,net){const e=new Error(msg||'request failed');e.status=status||0;e.key=key||'';e.net=!!net;return e}
 async function raw(path,opt){
-  let r;
-  try{r=await fetch(API+path,opt)}catch(e){throw fail('offline',0,'offline',true)}
-  let j=null;try{j=await r.json()}catch(e){}
+  /* A stalled mobile connection must not leave the app spinning: give up after 20 seconds and treat it as offline. */
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
+  let r,j=null;
+  try{r=await fetch(API+path,{...opt,signal:ac.signal});j=await r.json().catch(()=>null)}
+  catch(e){clearTimeout(timer);throw fail('offline',0,'offline',true)}
+  clearTimeout(timer);
   if(!r.ok)throw fail((j&&(j.msg||j.message||j.error_description||j.error))||'request failed',r.status,j&&(j.error_code||j.code)||'');
   return j;
 }
@@ -82,21 +85,33 @@ const QIC={
       return{type:p.get('type')||'signup'};
     }catch(e){return{error:e.net?'offline':'invalid'}}
   },
-  /* Workspace row: one JSON document per account, protected by row-level security. */
-  async get(){
-    const r=await authed('/rest/v1/workspaces?select=data,version&limit=1',{method:'GET'});
-    return r&&r[0]?{data:r[0].data,version:r[0].version}:null;
+  /* Workspace row: one JSON copy of the business's records per account, protected by row-level security.
+     The logo is its own column and is only sent when it changes. Reads ask for as little as possible. */
+  async head(){
+    const r=await authed('/rest/v1/workspaces?select=version,logo_h&limit=1',{method:'GET'});
+    return r&&r[0]?{version:r[0].version,logoH:r[0].logo_h||''}:null;
   },
-  async create(data){
+  async get(){
+    const r=await authed('/rest/v1/workspaces?select=data,version,logo_h&limit=1',{method:'GET'});
+    return r&&r[0]?{data:r[0].data,version:r[0].version,logoH:r[0].logo_h||''}:null;
+  },
+  async logo(){
+    const r=await authed('/rest/v1/workspaces?select=logo&limit=1',{method:'GET'});
+    return r&&r[0]&&r[0].logo||'';
+  },
+  async create(data,logo,logoH){
     try{
-      await authed('/rest/v1/workspaces',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:ses.user.id,data})});
+      await authed('/rest/v1/workspaces',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:ses.user.id,data,logo:logo||null,logo_h:logoH||''})});
       return true;
     }catch(e){if(e.status===409)return false;throw e}
   },
-  /* Succeeds only if nobody else saved since we read `version`. Returns false on a conflict. */
-  async update(data,version){
-    const r=await authed('/rest/v1/workspaces?user_id=eq.'+ses.user.id+'&version=eq.'+version,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data})});
-    return Array.isArray(r)&&r.length>0;
+  /* Succeeds only if nobody else saved since we read `version`. Returns the new version, or 0 on a conflict.
+     `logo` is undefined when the logo has not changed, so it is not sent. */
+  async update(data,version,logo,logoH){
+    const body={data};
+    if(logo!==undefined){body.logo=logo||null;body.logo_h=logoH||''}
+    const r=await authed('/rest/v1/workspaces?select=version&user_id=eq.'+ses.user.id+'&version=eq.'+version,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
+    return Array.isArray(r)&&r[0]?r[0].version:0;
   }
 };
 window.QIC=QIC;
