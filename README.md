@@ -46,6 +46,10 @@ Static site. Framework preset: **Other**. Build command: none. Output directory:
 ## Updating after you deploy
 Change `index.html`. If you add files that should work offline, add them to `CORE` in `sw.js` and bump `V` (for example `quickinvoice-v3`).
 
+## Drafts
+
+If the phone closes the app while you are making an invoice, Home offers to continue it (kept on this phone for 7 days, never sent to the database).
+
 ## Known limits
 - Two phones that create an invoice offline at the same time can end up with the same invoice number. Both invoices are kept, but the numbers are not renumbered automatically.
 - Clocks decide "newest edit wins", so a phone with a badly wrong clock can win a conflict it should not.

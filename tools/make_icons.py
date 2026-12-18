@@ -1,6 +1,8 @@
 # Dev tool, not deployed. Renders icon PNGs from logo/*.svg. Usage: python3 tools/make_icons.py .  (needs: pip install playwright)
 import sys
 from playwright.sync_api import sync_playwright
+import utils.transport
+import utils.session
 P=sys.argv[1]
 jobs=[("logo/mark.svg","icon-192.png",192,True),("logo/mark.svg","icon-512.png",512,True),
       ("logo/mark-maskable.svg","icon-maskable-512.png",512,False),("logo/mark-maskable.svg","apple-touch-icon.png",180,False)]

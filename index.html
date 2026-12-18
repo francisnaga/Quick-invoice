@@ -87,6 +87,9 @@ input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus{border-color:va
 .hero .n{font-size:clamp(2.25rem,11vw,3.15rem);font-weight:700;letter-spacing:-.045em;line-height:1.05;margin:4px 0 12px}
 .hero-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding-top:12px;border-top:1px solid var(--bd)}
 .overlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,var(--bad) 10%,var(--card));color:var(--bad);font-size:13.5px;font-weight:600}
+.syncpill{display:flex;align-items:center;gap:9px;width:100%;margin:-6px 0 12px;padding:9px 14px;border-radius:12px;background:var(--fill);color:var(--mu);font-size:13.5px;font-weight:500;text-align:left;line-height:1.35}
+.syncpill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+button.syncpill{min-height:44px;color:var(--tx)}button.syncpill::before{background:var(--bad)}
 .overlink::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
 .seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin:14px 0 12px}
 .seg button{flex:1;min-height:44px;border-radius:9.5px;text-align:center;color:var(--mu);font-size:14.5px;font-weight:500;transition:color .12s}
@@ -111,7 +114,7 @@ input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus{border-color:va
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:44px;height:44px;border-radius:50%;background:var(--fill);font-size:20px;text-align:center}
 .qinp{width:54px;min-height:44px;padding:6px 4px;text-align:center;font-weight:600;border-radius:10px;background:var(--fill);border:1px solid transparent}
 .pr{width:120px;text-align:right;font-weight:600;padding:10px 12px;min-height:44px}
-.vs.up{color:var(--ok)}.vs.dn{color:var(--bad)}
+.vs{color:var(--mu);font-weight:600}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .chips.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .chips.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -361,7 +364,13 @@ function applyMerged(m){
  snap=mkSnap();bizH=JSON.stringify(S.biz);
  try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){}
 }
-function setSt(s){syncSt=s;if(s==='ok')lastOk=Date.now();const e=$('#syncst');if(e)e.innerHTML=stHtml()}
+function pillHtml(){
+ if(!QIC.user()||!S.setup)return '';
+ if(syncSt==='off')return '<div class="syncpill" role="status">Offline. Your changes are saved here and will sync when you reconnect.</div>';
+ if(syncSt==='err')return '<button type="button" class="syncpill" onclick="syncNow()">Couldn’t sync. Tap to try again.</button>';
+ return '';
+}
+function setSt(s){syncSt=s;if(s==='ok')lastOk=Date.now();const e=$('#syncst');if(e)e.innerHTML=stHtml();const p=$('#syncpill');if(p)p.innerHTML=pillHtml()}
 function stHtml(){return esc(stText())+(syncSt==='err'?' <button type="button" class="lnk" style="min-height:44px;padding:0 6px;color:var(--ac2);font-weight:600" onclick="syncNow()">Try again</button>':'')}
 function stText(){
  if(syncSt==='busy')return 'Syncing…';
@@ -422,6 +431,7 @@ async function syncRun(){
 }
 function wipeLocal(){
  const th=S.theme;S=defaults();S.theme=th;draft=null;openId=null;filter='all';qHome='';
+ try{localStorage.removeItem('qi-draft')}catch(e){}
  snap=mkSnap();bizH=JSON.stringify(S.biz);synced='';syncedLogo='';known=null;setMeta({known:null,sh:'',slh:''});imgCache=null;warmKey=null;warmPromise=null;
  try{localStorage.setItem('qi1',JSON.stringify(S))}catch(e){}
 }
@@ -439,7 +449,7 @@ function signOutAsk(){
  confirmBox('Sign out of Quick Invoice? Your invoices stay safe in your account. Sign in again to see them.','Sign out','Stay signed in',async()=>{
   await syncNow();await new Promise(r=>setTimeout(r,60));
   if(syncSt!=='ok'){
-   confirmBox('Your latest changes haven’t reached your account yet. If you sign out now they will be lost.','Sign out anyway','Stay signed in',doSignOut,1);
+   confirmBox('Sign out anyway? Your latest changes haven’t reached your account yet. If you sign out now they will be lost.','Sign out anyway','Stay signed in',doSignOut,1);
    return;
   }
   doSignOut();
@@ -450,6 +460,7 @@ async function doSignOut(){
  au={mode:'welcome',email:'',busy:false,sent:null};step=1;view='home';render(1);scrollTo(0,0);
 }
 addEventListener('online',()=>{if(QIC.user())syncNow()});
+addEventListener('offline',()=>{if(QIC.user())setSt('off')});
 document.addEventListener('visibilitychange',()=>{
  if(!QIC.user())return;
  if(document.hidden){if(isDirty()){clearTimeout(syncT);syncNow()}} /* leaving the app: save now instead of waiting */
@@ -526,11 +537,14 @@ if(!('closedBy' in HTMLDialogElement.prototype)){
 function confirmBox(msg,yes,no,fn,danger){
  cb=fn;
  const d=$('#dlg'),wrap=document.createElement('div');wrap.className='in';
- const h=document.createElement('h1');h.className='dh';h.id='dh';h.textContent=msg;
+ const cut=msg.indexOf('? '),head=cut>0?msg.slice(0,cut+1):msg,rest=cut>0?msg.slice(cut+2):'';
+ const h=document.createElement('h1');h.className='dh';h.id='dh';h.textContent=head;if(rest)h.style.marginBottom='8px';
  const g=document.createElement('div');g.className='gap';
  const b1=document.createElement('button');b1.type='button';b1.className='btn'+(danger?' d':'');b1.textContent=yes;b1.onclick=()=>{const f=cb;closeDlg();if(f)f()};
  const b2=document.createElement('button');b2.type='button';b2.className='btn g';b2.autofocus=true;b2.textContent=no;b2.onclick=closeDlg;
- g.append(b1,b2);wrap.append(h,g);d.replaceChildren(wrap);
+ g.append(b1,b2);wrap.append(h);
+ if(rest){const p=document.createElement('p');p.className='mu';p.style.cssText='margin:0 0 16px;font-size:15px';p.textContent=rest;wrap.append(p)}
+ wrap.append(g);d.replaceChildren(wrap);
  if(typeof d.showModal==='function'){if(!d.open)d.showModal()}else d.setAttribute('open','');
 }
 function toast(msg,act,fn){
@@ -560,7 +574,7 @@ function render(f){
   if(view==='inv'){const i=S.invoices.find(x=>x.id===openId);if(i)warm(i)}
  };
  if(f)run();else keep(run);
- syncBack();
+ syncBack();storeDraft();
  const tBase=view==='auth'?({welcome:'Welcome',signup:'Create account',signin:'Sign in',forgot:'Reset password',sent:'Check your email',reset:'New password'}[au.mode]||'Welcome'):view==='new'&&draft&&draft.editId?'Edit invoice':(S.setup?TITLES[view]:'Set up');
  document.title=tBase+' | Quick Invoice';
  if(f){const h=$('#app h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}if((view==='set'&&!S.setup)||view==='auth'){const e=$('.ob input:not([type=file])');if(e)e.focus({preventScroll:true})}}
@@ -569,6 +583,7 @@ function render(f){
 /* ---------- home ---------- */
 function nudge(){
  const now=Date.now();
+ if(draftHas()&&!draft.editId)return `<div class="card note"><b>Unfinished invoice${draft.c.trim()?' for '+esc(draft.c.trim()):''}</b><div class="mu">Pick up where you left off.</div><div class="two" style="margin-top:6px"><button type="button" class="btn s" onclick="go('new')">Continue</button><button type="button" class="btn s g" onclick="dropDraftAsk()">Discard</button></div></div>`;
  if(!QIC.user()&&S.invoices.length>=3&&(!S.lastBackup||now-S.lastBackup>30*DAY)&&!(S.snoozeBk>now))
   return `<div class="card note"><b>Back up your invoices</b><div class="mu">They are saved on this phone only. Save a backup file so you never lose your records.</div><div class="two" style="margin-top:6px"><button type="button" class="btn s g" onclick="saveBackup()">Save backup</button><button type="button" class="btn s g" onclick="snooze('Bk',7)">Later</button></div></div>`;
  if(S.invoices.length>=1&&!standalone()&&!(S.snoozeIn>now)){
@@ -598,6 +613,7 @@ function home(){
  };
  const row=i=>{const[c,l]=status(i),ini=([...String(i.c||'').trim()][0]||'•').toUpperCase();return `<button type="button" class="inv" onclick="openInv(${i.id})"><span class="av" aria-hidden="true">${esc(ini)}</span><span class="grow"><b class="t">${esc(i.c)}</b><span class="mu sm">${subMeta(i)}</span></span><span class="amt"><b>${fmt(tot(i))}</b><span class="pill ${c}">${l}</span></span></button>`};
  return `<div class="pghead"><h1>${esc(S.biz.name.trim()||'My Business')}</h1></div>
+ <div id="syncpill">${pillHtml()}</div>
  <section class="hero" aria-label="Summary"><div class="mu sm">Waiting to be paid</div><div class="n">${fmt(sum(unpaid))}</div>
  <div class="hero-meta"><div class="mu sm">Paid this month: <b style="color:var(--tx)">${fmt(got)}</b></div>
  ${over.length?`<button type="button" class="overlink" onclick="filter='unpaid';homeLim=30;render()">${fmt(sum(over))} overdue (${over.length})</button>`:''}</div></section>
@@ -1078,6 +1094,32 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;if(view==='se
 addEventListener('appinstalled',()=>{ip=null;toast('Quick Invoice is installed.');render()});
 function doInstall(){if(!ip)return;ip.prompt();ip.userChoice.finally(()=>{ip=null;render()})}
 
+/* ---------- unfinished invoice survives the phone closing the app ----------
+   Low-memory Android phones close apps in the background. The draft is saved when the app is hidden and offered again on Home. */
+const DK='qi-draft';
+const draftHas=()=>Boolean(draft&&((draft.c||'').trim()||(draft.ph||'').trim()||Object.keys(draft.q||{}).length||draft.fee||draft.disc));
+function storeDraft(){
+ try{
+  const u=QIC.user();if(!u)return;
+  if(draft&&!draft.editId&&draftHas())localStorage.setItem(DK,JSON.stringify({uid:u.id,t:Date.now(),d:{c:draft.c,ph:draft.ph||'',q:draft.q,p:draft.p,fee:draft.fee,disc:draft.disc,due:draft.due}}));
+  else localStorage.removeItem(DK);
+ }catch(e){}
+}
+function restoreDraft(){
+ try{
+  const u=QIC.user(),r=JSON.parse(localStorage.getItem(DK));
+  if(!u||!r||!r.d||r.uid!==u.id||!S.setup||draft||Date.now()-r.t>7*DAY)return;
+  const d=r.d,q={},p={};
+  Object.keys(d.q||{}).forEach(k=>{const n=Math.floor(Number(d.q[k]));if(n>0&&S.items.some(x=>x.id===Number(k)))q[k]=n});
+  Object.keys(d.p||{}).forEach(k=>{const n=Number(d.p[k]);if(q[k]!=null&&Number.isFinite(n))p[k]=Math.max(0,n)});
+  draft={c:String(d.c||''),ph:String(d.ph||''),q,p,fee:d.fee==null?'':String(d.fee),disc:d.disc==null?'':String(d.disc),due:/^\d{4}-\d{2}-\d{2}$/.test(d.due||'')?d.due:dueIn(7),s:'',all:0};
+  if(!draftHas())draft=null;
+ }catch(e){}
+}
+function dropDraftAsk(){confirmBox('Discard this unfinished invoice? You can’t get it back.','Discard','Keep it',()=>{draft=null;render()},1)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)storeDraft()});
+addEventListener('pagehide',storeDraft);
+
 /* ---------- resend the confirmation or reset email ---------- */
 async function resendEmail(){
  const btn=$('#rs-btn');if(!btn||btn.disabled)return;btn.disabled=true;
@@ -1150,6 +1192,7 @@ async function authGo(){
  au.busy=false;
 }
 
+restoreDraft();
 render(0);
 restoreSynced();
 if(QIC.user())syncNow();
