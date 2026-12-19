@@ -114,7 +114,11 @@ button.syncpill{min-height:44px;color:var(--tx)}button.syncpill::before{backgrou
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:44px;height:44px;border-radius:50%;background:var(--fill);font-size:20px;text-align:center}
 .qinp{width:54px;min-height:44px;padding:6px 4px;text-align:center;font-weight:600;border-radius:10px;background:var(--fill);border:1px solid transparent}
 .pr{width:120px;text-align:right;font-weight:600;padding:10px 12px;min-height:44px}
-.vs{color:var(--mu);font-weight:600}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0 0;font-size:14px;font-weight:500;color:var(--mu);cursor:pointer}
+.chk input{width:20px;height:20px;min-width:20px;min-height:20px;margin:0;padding:0;accent-color:var(--ac);flex:none;border-radius:6px}
+.sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sugs .chip{min-height:44px;padding:6px 12px;font-size:13px;color:var(--tx)}
+.vs{color:var(--mu);font-weight:600}.vs.up{color:var(--ok)}.vs.dn{color:var(--bad)}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .chips.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .chips.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -557,7 +561,7 @@ function toast(msg,act,fn){
 function toastAct(){const f=toastFn;$('#toast').replaceChildren();if(f)f()}
 
 /* ---------- render ---------- */
-function go(v){view=v;if(v==='home')homeLim=30;if(v==='new'&&!draft){draft={c:'',ph:'',q:{},p:{},fee:'',disc:'',due:dueIn(7),s:'',all:0}}q2='';render(1);scrollTo(0,0)}
+function go(v){view=v;if(v==='home')homeLim=30;if(v==='new'&&!draft){draft={c:'',ph:'',lines:[],nextUid:1,fee:'',disc:'',due:dueIn(7),s:'',all:0,mn:'',mq:'1',mp:'',mItemId:null,msave:false}}q2='';render(1);scrollTo(0,0)}
 function render(f){
  if(!QIC.user()||au.mode==='reset')view='auth';
  else{if(view==='auth')view=S.setup?'home':'set';if(!S.setup)view='set'}
@@ -653,9 +657,8 @@ function backFromNew(){
 function scrollSel(){const el=$('#sel');if(el&&el.children.length)el.scrollIntoView({behavior:'smooth',block:'start'})}
 function lastOf(v){const q=String(v||'').trim().toLowerCase();if(!q)return null;const rev=S.invoices.slice().reverse();return rev.find(i=>i.c.trim()===String(v||'').trim())||rev.find(i=>i.c.trim().toLowerCase()===q)}
 function setC(v){draft.c=v;clr('e-c','cust');const m=lastOf(v);if(m&&m.ph&&!draft.ph){draft.ph=m.ph;$('#ph').value=m.ph}drawRep();const rc=$('#rcust');if(rc)rc.hidden=Boolean(v.trim())}
-function drawRep(){const e=$('#rep');if(!e)return;const m=!draft.editId&&draft.c.trim()&&!Object.keys(draft.q).length&&lastOf(draft.c);e.innerHTML=m?`<button type="button" class="btn g" style="margin-bottom:12px" onclick="repeatLast()">Repeat last order, ${fmt(tot(m))}</button>`:''}
-function repeatLast(){const m=lastOf(draft.c);if(!m)return;m.lines.forEach(l=>{let x=S.items.find(i=>i.name===l.name);if(!x){x={id:nextId(S.items),name:l.name,price:l.price};S.items.push(x)}draft.q[x.id]=l.qty;if(l.price!==x.price)draft.p[x.id]=l.price});draft.fee=m.fee||'';draft.disc=m.disc||'';save();render()}
-const eff=x=>draft.p[x.id]!=null?draft.p[x.id]:x.price;
+function drawRep(){const e=$('#rep');if(!e)return;const m=!draft.editId&&draft.c.trim()&&!draft.lines.length&&lastOf(draft.c);e.innerHTML=m?`<button type="button" class="btn g" style="margin-bottom:12px" onclick="repeatLast()">Repeat last order, ${fmt(tot(m))}</button>`:''}
+function repeatLast(){const m=lastOf(draft.c);if(!m)return;m.lines.forEach(l=>{const x=S.items.find(i=>i.name.toLowerCase()===l.name.toLowerCase());draft.lines.push({uid:draft.nextUid++,itemId:x?x.id:null,name:l.name,price:l.price,qty:l.qty,customPrice:x?l.price!==x.price:false})});draft.fee=m.fee||'';draft.disc=m.disc||'';save();render()}
 const posNum=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:0};
 function dueIn(days){const d=new Date();d.setDate(d.getDate()+days);return iso(d)}
 function setDueDays(days){draft.due=dueIn(days);const el=$('#due');if(el)el.value=draft.due;clr('e-d','due');render()}
@@ -665,7 +668,7 @@ function newInv(){
  const names=[...new Set(S.invoices.map(i=>i.c))],rec=recentCusts();
  const duePresets=[[0,'Today'],[7,'+7 days'],[14,'+14 days'],[30,'+30 days']];
  const ed=draft.editId?S.invoices.find(x=>x.id===draft.editId):null;
- const dirty=Boolean(ed||draft.c.trim()||draft.ph.trim()||Object.keys(draft.q).length||draft.fee||draft.disc);
+ const dirty=Boolean(ed||draft.c.trim()||draft.ph.trim()||draft.lines.length||String(draft.mn||'').trim()||String(draft.mp||'').trim()||draft.fee||draft.disc);
  const curSym=curInfo().sym;
  return `<div class="topbar"><button type="button" class="btn g s" onclick="backFromNew()">‹ Back</button>${dirty?`<button type="button" class="lnk" onclick="discardDraft()">${ed?'Cancel edit':'Start over'}</button>`:''}</div>
  <div class="pghead"><h1>${ed?`Edit #${invNo(ed.no)}`:'New invoice'}</h1></div>
@@ -673,9 +676,19 @@ function newInv(){
  ${rec.length?`<div id="rcust" class="pick-cust" aria-label="Recent customers"${draft.c.trim()?' hidden':''}>${rec.map(n=>`<button type="button" class="chip" onclick="pickCust(this.dataset.n)" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
  <label for="ph">WhatsApp number (optional)</label><input id="ph" data-fk="ph" type="tel" inputmode="tel" autocomplete="off" placeholder="0803 123 4567" value="${esc(draft.ph)}" oninput="draft.ph=this.value"></div><div id="rep"></div>
  <h2 class="sec">Items & pricing</h2>
- <search><label class="sr" for="q">Search or add an item</label><input id="q" data-fk="q" type="search" autocomplete="off" placeholder="Type an item name to find or add" value="${esc(draft.s)}" aria-describedby="e-i" oninput="draft.s=this.value;draft.all=0;clr('e-i','q');drawRes()"></search>
- <div class="err" id="e-i" role="alert" hidden></div>
- <div id="res"></div><div id="sel"></div>
+ <form class="card" onsubmit="event.preventDefault();addManual()">
+  <label for="mn">Item or service</label>
+  <input id="mn" data-fk="mn" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Rice, Sewing, Delivery" value="${esc(draft.mn||'')}" oninput="setMn(this.value)">
+  <div id="m-sug"></div>
+  <div class="two" style="margin-top:12px">
+   <div><label for="mq" style="margin-top:0">Qty</label><input id="mq" data-fk="mq" type="number" inputmode="numeric" min="1" placeholder="1" value="${esc(draft.mq??1)}" oninput="draft.mq=this.value;clr('e-i','mq');upTot()"></div>
+   <div><label for="mp" style="margin-top:0">Price each (${esc(curSym)})</label><input id="mp" data-fk="mp" type="number" inputmode="numeric" min="0" placeholder="0" value="${esc(draft.mp||'')}" oninput="draft.mp=this.value;clr('e-i','mp');upTot()"></div>
+  </div>
+  <label class="chk" for="msave"><input id="msave" type="checkbox" ${draft.msave?'checked':''} onchange="draft.msave=this.checked"><span>Save this item to my Items list for next time</span></label>
+  <div class="err" id="e-i" role="alert" hidden></div>
+  <div style="margin-top:12px"><button type="submit" class="btn g" style="min-height:46px">+ Add to invoice</button></div>
+ </form>
+ <div id="sel"></div><div id="res"></div>
  <h2 class="sec">Extras & due date</h2>
  <div class="card"><div class="two"><div><label for="fee">Delivery</label><input id="fee" data-fk="fee" type="number" inputmode="numeric" min="0" placeholder="${esc(curSym)}0" value="${esc(draft.fee)}" aria-describedby="e-x" oninput="draft.fee=this.value;clr('e-x','fee');clr('e-x','disc');upTot()"></div><div><label for="disc">Discount</label><input id="disc" data-fk="disc" type="number" inputmode="numeric" min="0" placeholder="${esc(curSym)}0" value="${esc(draft.disc)}" aria-describedby="e-x" oninput="draft.disc=this.value;clr('e-x','disc');clr('e-x','fee');upTot()"></div></div>
  <div class="err" id="e-x" role="alert" hidden></div>
@@ -685,61 +698,126 @@ function newInv(){
  <div class="bar"><button type="button" class="bar-sum" onclick="scrollSel()" aria-label="Review selected items"><span class="mu sm" id="tc2">Total</span><span class="tot" id="tt"></span></button><button type="button" class="btn" onclick="create()">${ed?'Save changes':'Create invoice'}</button></div>`;
 }
 function starterBlock(){
- return `<div class="card"><b style="display:block;margin-bottom:4px">No saved items yet</b><div class="mu sm">Type any item name above to add it, or load a starter list for your business:</div><div class="chips two" style="margin-top:10px">${Object.keys(STARTERS).map(k=>`<button type="button" class="chip" onclick="applyStarter(this.dataset.k)" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`;
+ return `<div class="card"><b style="display:block;margin-bottom:4px">No saved items yet</b><div class="mu sm">Saved items are optional—you can always type any item and price directly on an invoice, or load a starter list here:</div><div class="chips two" style="margin-top:10px">${Object.keys(STARTERS).map(k=>`<button type="button" class="chip" onclick="applyStarter(this.dataset.k)" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`;
+}
+function setMn(v){
+ draft.mn=v;clr('e-i','mn');
+ const q=v.trim().toLowerCase(),m=q?S.items.find(x=>x.name.toLowerCase()===q):null;
+ draft.mItemId=m?m.id:null;
+ drawSugs();upTot();
+}
+function drawSugs(){
+ const el=$('#m-sug');if(!el)return;
+ const q=(draft.mn||'').trim().toLowerCase();
+ if(!q||!S.items.length){el.innerHTML='';return}
+ const hits=S.items.filter(x=>x.name.toLowerCase().includes(q)&&x.name.toLowerCase()!==q).slice(0,4);
+ el.innerHTML=hits.length?`<div class="sugs">${hits.map(x=>`<button type="button" class="chip" onclick="fillSug(${x.id})">${esc(x.name)} · ${fmt(x.price)}</button>`).join('')}</div>`:'';
+}
+function fillSug(id){
+ const x=S.items.find(i=>i.id===id);if(!x)return;
+ draft.mn=x.name;draft.mp=String(x.price);draft.mItemId=x.id;
+ const mn=$('#mn'),mp=$('#mp');if(mn)mn.value=x.name;if(mp){mp.value=String(x.price);mp.focus({preventScroll:true});mp.select&&mp.select()}
+ clr('e-i','mn');clr('e-i','mp');drawSugs();upTot();
+}
+function parsePending(){
+ const n=(draft.mn||'').trim();if(!n)return null;
+ const qRaw=String(draft.mq??'1').trim(),pRaw=String(draft.mp??'').trim();
+ const q=qRaw===''?1:Math.floor(Number(qRaw)),p=Number(pRaw);
+ return{n,qRaw,pRaw,q,p,valid:q>0&&Number.isFinite(q)&&pRaw!==''&&Number.isFinite(p)&&p>=0};
+}
+function addManual(){
+ const n=(draft.mn||'').trim();
+ if(!n){fail('e-i','Enter an item or service name.','mn');return}
+ const qRaw=String(draft.mq??'1').trim(),pRaw=String(draft.mp??'').trim();
+ const q=qRaw===''?1:Math.floor(Number(qRaw)),p=Number(pRaw);
+ if(!Number.isFinite(q)||q<=0){fail('e-i','Enter a quantity of at least 1.','mq');return}
+ if(pRaw===''||!Number.isFinite(p)||p<0){fail('e-i','Enter the price for “'+n+'”.','mp');return}
+ clr('e-i','mn');clr('e-i','mq');clr('e-i','mp');
+ let itemId=draft.mItemId||null;
+ const existing=S.items.find(x=>x.name.toLowerCase()===n.toLowerCase());
+ if(existing)itemId=existing.id;
+ else if(draft.msave){itemId=nextId(S.items);S.items.push({id:itemId,name:n,price:p});save()}
+ const cat=itemId!=null?S.items.find(x=>x.id===itemId):null;
+ draft.lines.push({uid:draft.nextUid++,itemId,name:n,price:p,qty:q,customPrice:cat?p!==cat.price:false});
+ draft.mn='';draft.mq='1';draft.mp='';draft.mItemId=null;draft.msave=false;
+ const mn=$('#mn'),mq=$('#mq'),mp=$('#mp'),ms=$('#msave');
+ if(mn)mn.value='';if(mq)mq.value='1';if(mp)mp.value='';if(ms)ms.checked=false;
+ drawSugs();drawRes();drawSel();upTot();drawRep();
+ if(mn)mn.focus({preventScroll:true});
+ toast('Added “'+n+'”');
 }
 function drawRes(){
+ const r=$('#res');if(!r)return;
+ if(!S.items.length){r.innerHTML='';return}
  const q=draft.s.trim().toLowerCase(),u=usage();
  let L=S.items.slice().sort((a,b)=>(u[b.name]||0)-(u[a.name]||0));
  if(q)L=L.filter(x=>x.name.toLowerCase().includes(q));
  const more=!q&&!draft.all&&L.length>8,n=L.length;if(more)L=L.slice(0,8);
- let h=L.length?`<div class="card flat">${L.map(x=>{const c=draft.q[x.id]||0;return `<button type="button" class="pick" data-fk="p${x.id}" aria-label="Add ${esc(x.name)}, ${fmt(x.price)}${c?`, ${c} on this invoice`:''}" onclick="add(${x.id},1)"><span><b>${esc(x.name)}</b><span class="mu">${fmt(x.price)}</span></span>${c?`<span class="add on" aria-hidden="true">${c}</span>`:'<span class="add" aria-hidden="true">+</span>'}</button>`}).join('')}</div>`:(!q?starterBlock():'');
+ const qtyOf=id=>draft.lines.filter(l=>l.itemId===id).reduce((a,l)=>a+l.qty,0);
+ let h=`<h2 class="sec">Saved items (tap to add)</h2>`;
+ if(S.items.length>4)h+=`<search><label class="sr" for="q">Search saved items</label><input id="q" data-fk="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Search ${S.items.length} saved items" value="${esc(draft.s)}" oninput="draft.s=this.value;draft.all=0;drawRes()"></search>`;
+ h+=L.length?`<div class="card flat">${L.map(x=>{const c=qtyOf(x.id);return `<button type="button" class="pick" data-fk="p${x.id}" aria-label="Add ${esc(x.name)}, ${fmt(x.price)}${c?`, ${c} on this invoice`:''}" onclick="addCat(${x.id})"><span><b>${esc(x.name)}</b><span class="mu">${fmt(x.price)}</span></span>${c?`<span class="add on" aria-hidden="true">${c}</span>`:'<span class="add" aria-hidden="true">+</span>'}</button>`}).join('')}</div>`:`<div class="card empty">No saved items match “${esc(draft.s.trim())}”. Type it in Item or service above to add it right onto this invoice.</div>`;
  if(more)h+=`<button type="button" class="btn g" onclick="draft.all=1;drawRes()">Show all ${n} items</button>`;
- if(q&&!S.items.some(x=>x.name.toLowerCase()===q))h+=`<form class="card" onsubmit="event.preventDefault();quickAdd()"><b>Add “${esc(draft.s.trim())}” as a new item</b><label for="anp">Usual price (${esc(curInfo().sym)})</label><div class="row"><input id="anp" type="number" inputmode="numeric" min="0" placeholder="2500" aria-describedby="e-a" oninput="clr('e-a','anp')"><button type="submit" class="btn s">Add item</button></div><div class="err" id="e-a" role="alert" hidden></div></form>`;
- keep(()=>{$('#res').innerHTML=h});
-}
-function quickAdd(){
- const n=draft.s.trim(),raw=$('#anp').value.trim(),p=Number(raw);
- if(!n||raw===''||!Number.isFinite(p)||p<0){fail('e-a','Enter a valid price for this item.','anp');return}
- const dup=S.items.find(x=>x.name.toLowerCase()===n.toLowerCase());
- if(dup){draft.q[dup.id]=(draft.q[dup.id]||0)+1;draft.s='';$('#q').value='';drawRes();drawSel();upTot();toast('Added “'+dup.name+'”');return}
- const id=nextId(S.items);S.items.push({id,name:n,price:p});save();draft.q[id]=1;draft.s='';$('#q').value='';drawRes();drawSel();upTot();toast('Added “'+n+'”');
+ keep(()=>{r.innerHTML=h});
 }
 function vsHtml(df){return df?` <span class="vs ${df>0?'up':'dn'}">${df>0?'−':'+'}${fmt(Math.abs(df))} vs usual</span>`:''}
 function drawSel(){
- const sel=S.items.filter(x=>draft.q[x.id]);
- keep(()=>{$('#sel').innerHTML=sel.length?`<h2 class="sec">On this invoice (${sel.length})</h2><div class="card flat">${sel.map(x=>{const e=eff(x),df=x.price-e;return `<div class="sel"><div class="row"><b>${esc(x.name)}</b><div class="qty"><button type="button" data-fk="m${x.id}" aria-label="Remove one ${esc(x.name)}" onclick="add(${x.id},-1)">−</button><input class="qinp" data-fk="q${x.id}" type="number" inputmode="numeric" min="1" aria-label="Quantity of ${esc(x.name)}" value="${draft.q[x.id]}" onchange="setQ(${x.id},this.value)"><button type="button" data-fk="a${x.id}" aria-label="Add one ${esc(x.name)}" onclick="add(${x.id},1)">+</button></div></div><div class="row" style="margin-top:8px"><label for="pr${x.id}" class="mu" style="margin:0">Price each (${esc(curInfo().sym)})<span id="vsu${x.id}">${vsHtml(df)}</span></label><input id="pr${x.id}" class="pr" type="number" inputmode="numeric" min="0" value="${e}" oninput="setP(${x.id},this.value,1)" onchange="setP(${x.id},this.value)"></div></div>`}).join('')}</div>`:''});
+ keep(()=>{$('#sel').innerHTML=draft.lines.length?`<h2 class="sec">On this invoice (${draft.lines.length})</h2><div class="card flat">${draft.lines.map(l=>{const cat=l.itemId!=null?S.items.find(i=>i.id===l.itemId):null,df=cat?cat.price-l.price:0;return `<div class="sel"><div class="row"><b>${esc(l.name)}</b><div class="qty"><button type="button" data-fk="m${l.uid}" aria-label="Remove one ${esc(l.name)}" onclick="addLineQty(${l.uid},-1)">−</button><input class="qinp" data-fk="q${l.uid}" type="number" inputmode="numeric" min="1" aria-label="Quantity of ${esc(l.name)}" value="${l.qty}" onchange="setLineQty(${l.uid},this.value)"><button type="button" data-fk="a${l.uid}" aria-label="Add one ${esc(l.name)}" onclick="addLineQty(${l.uid},1)">+</button></div></div><div class="row" style="margin-top:8px"><label for="pr${l.uid}" class="mu" style="margin:0">Price each (${esc(curInfo().sym)})<span id="vsu${l.uid}">${cat&&l.customPrice?vsHtml(df):''}</span></label><input id="pr${l.uid}" class="pr" type="number" inputmode="numeric" min="0" value="${l.price}" oninput="setLinePrice(${l.uid},this.value,1)" onchange="setLinePrice(${l.uid},this.value)"></div></div>`}).join('')}</div>`:''});
 }
-function setQ(id,v){
- const n=Math.floor(Number(v));
- if(!Number.isFinite(n)||n<=0){delete draft.q[id];delete draft.p[id]}else draft.q[id]=n;
- clr('e-i','q');drawRes();drawSel();upTot();drawRep();
-}
-function setP(id,v,live){
+function addCat(id){
  const x=S.items.find(i=>i.id===id);if(!x)return;
+ const line=draft.lines.find(l=>l.itemId===id&&!l.customPrice)||draft.lines.find(l=>l.itemId===id);
+ if(line)line.qty+=1;
+ else draft.lines.push({uid:draft.nextUid++,itemId:x.id,name:x.name,price:x.price,qty:1,customPrice:false});
+ clr('e-i','mn');clr('e-i','mp');drawRes();drawSel();upTot();drawRep();
+}
+function addLineQty(uid,d){
+ const idx=draft.lines.findIndex(l=>l.uid===uid);if(idx<0)return;
+ const v=draft.lines[idx].qty+d;
+ if(v<=0)draft.lines.splice(idx,1);else draft.lines[idx].qty=v;
+ clr('e-i','mn');drawRes();drawSel();upTot();drawRep();
+}
+function setLineQty(uid,v){
+ const idx=draft.lines.findIndex(l=>l.uid===uid);if(idx<0)return;
+ const n=Math.floor(Number(v));
+ if(!Number.isFinite(n)||n<=0)draft.lines.splice(idx,1);else draft.lines[idx].qty=n;
+ clr('e-i','mn');drawRes();drawSel();upTot();drawRep();
+}
+function setLinePrice(uid,v,live){
+ const l=draft.lines.find(x=>x.uid===uid);if(!l)return;
  const p=Math.max(0,Number(v)||0);
- if(p===x.price)delete draft.p[id];else draft.p[id]=p;
- if(live){const sp=$('#vsu'+id);if(sp)sp.innerHTML=vsHtml(x.price-p);upTot()}
+ l.price=p;
+ const cat=l.itemId!=null?S.items.find(i=>i.id===l.itemId):null;
+ l.customPrice=cat?p!==cat.price:false;
+ if(live){const sp=$('#vsu'+uid);if(sp)sp.innerHTML=cat&&l.customPrice?vsHtml(cat.price-p):'';upTot()}
  else{drawSel();upTot()}
 }
 function upTot(){
  const e=$('#tt'),c=$('#tc2');if(!e)return;
- const count=Object.values(draft.q).reduce((a,b)=>a+b,0);
+ const pend=parsePending(),pQty=pend&&pend.valid?pend.q:0,pSub=pend&&pend.valid?pend.p*pend.q:0;
+ const count=draft.lines.reduce((a,l)=>a+l.qty,0)+pQty;
  if(c)c.textContent=count?`Total (${count} ${count===1?'item':'items'})`:'Total';
- const sub=S.items.reduce((a,x)=>a+eff(x)*(draft.q[x.id]||0),0);
+ const sub=draft.lines.reduce((a,l)=>a+l.price*l.qty,0)+pSub;
  e.textContent=fmt(Math.max(0,sub+posNum(draft.fee)-posNum(draft.disc)));
 }
-function add(id,d){const v=(draft.q[id]||0)+d;if(v<=0){delete draft.q[id];delete draft.p[id]}else draft.q[id]=v;clr('e-i','q');drawRes();drawSel();upTot();drawRep()}
 function create(){
- const lines=S.items.filter(x=>draft.q[x.id]).map(x=>({name:x.name,price:eff(x),qty:draft.q[x.id]}));
+ const pend=parsePending();
  if(!draft.c.trim())return fail('e-c','Enter the customer’s name to create this invoice.','cust');
- if(!lines.length)return fail('e-i','Add at least one item to create this invoice.','q');
+ if(pend&&!pend.valid){
+  if(!Number.isFinite(pend.q)||pend.q<=0)return fail('e-i','Enter a quantity of at least 1.','mq');
+  return fail('e-i','Enter the price for “'+pend.n+'”.','mp');
+ }
+ if(!draft.lines.length&&!pend)return fail('e-i','Enter an item name and price (or tap a saved item).','mn');
  const rawFee=String(draft.fee||'').trim(),rawDisc=String(draft.disc||'').trim();
  const fee=rawFee===''?0:Number(rawFee),disc=rawDisc===''?0:Number(rawDisc);
  if(!Number.isFinite(fee)||fee<0)return fail('e-x','Delivery fee cannot be negative.','fee');
  if(!Number.isFinite(disc)||disc<0)return fail('e-x','Discount cannot be negative.','disc');
+ const extraLine=pend?[{name:pend.n,price:pend.p,qty:pend.q}]:[];
+ const lines=[...draft.lines.map(l=>({name:l.name,price:l.price,qty:l.qty})),...extraLine];
  const sub=lines.reduce((a,l)=>a+l.price*l.qty,0);
  if(disc>sub+fee)return fail('e-x','Discount cannot be more than the subtotal and delivery.','disc');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.due||''))return fail('e-d','Choose a due date for this invoice.','due');
+ if(pend&&draft.msave&&!S.items.some(x=>x.name.toLowerCase()===pend.n.toLowerCase())){S.items.push({id:nextId(S.items),name:pend.n,price:pend.p})}
  if(draft.editId){
   const idx=S.invoices.findIndex(x=>x.id===draft.editId);
   if(idx>=0){
@@ -803,9 +881,9 @@ function invView(){
  <button type="button" class="btn d" onclick="delAsk(${i.id})">Delete invoice</button></div>`;
 }
 function loadDraftFrom(i,editMode){
- draft={c:i.c,ph:i.ph||'',q:{},p:{},fee:i.fee||'',disc:i.disc||'',due:editMode?(i.due||dueIn(7)):dueIn(7),s:'',all:0};
+ draft={c:i.c,ph:i.ph||'',lines:[],nextUid:1,fee:i.fee||'',disc:i.disc||'',due:editMode?(i.due||dueIn(7)):dueIn(7),s:'',all:0,mn:'',mq:'1',mp:'',mItemId:null,msave:false};
  if(editMode)draft.editId=i.id;
- i.lines.forEach(l=>{let x=S.items.find(it=>it.name===l.name);if(!x){x={id:nextId(S.items),name:l.name,price:l.price};S.items.push(x)}draft.q[x.id]=l.qty;if(l.price!==x.price)draft.p[x.id]=l.price});
+ i.lines.forEach(l=>{const x=S.items.find(it=>it.name.toLowerCase()===l.name.toLowerCase());draft.lines.push({uid:draft.nextUid++,itemId:x?x.id:null,name:l.name,price:l.price,qty:l.qty,customPrice:x?l.price!==x.price:false})});
  save();
 }
 function editInv(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;loadDraftFrom(i,true);go('new')}
@@ -1023,10 +1101,13 @@ function saveItem(id){
  if(S.items.some(it=>it.id!==id&&it.name.toLowerCase()===n.toLowerCase())){fail('e-e','Another item already uses that name.','en');return}
  const prev=x.price;
  x.name=n;x.price=p;
- if(draft&&draft.q[id]&&!draft.editId&&(draft.p[id]==null||draft.p[id]===prev))delete draft.p[id];
+ if(draft&&!draft.editId){
+  draft.lines.forEach(l=>{if(l.itemId===id&&(!l.customPrice||l.price===prev)){l.name=n;l.price=p;l.customPrice=false}});
+  if(draft.mItemId===id&&(draft.mp===''||Number(draft.mp)===prev)){draft.mn=n;draft.mp=String(p)}
+ }
  save();closeDlg();drawItems();toast('Changes saved');
 }
-function rmItem(id){const k=S.items.findIndex(i=>i.id===id);if(k<0)return;const x=S.items[k];closeDlg();S.items.splice(k,1);if(draft){delete draft.q[id];delete draft.p[id]}save();drawItems();toast('Removed “'+x.name+'”','Undo',()=>{S.items.splice(Math.min(k,S.items.length),0,x);save();if(view==='items')drawItems()})}
+function rmItem(id){const k=S.items.findIndex(i=>i.id===id);if(k<0)return;const x=S.items[k];closeDlg();S.items.splice(k,1);if(draft){draft.lines.forEach(l=>{if(l.itemId===id){l.itemId=null;l.customPrice=false}});if(draft.mItemId===id)draft.mItemId=null}save();drawItems();toast('Removed “'+x.name+'”','Undo',()=>{S.items.splice(Math.min(k,S.items.length),0,x);save();if(view==='items')drawItems()})}
 
 /* ---------- setup and settings ---------- */
 function pick(i){sb('color',SWATCH[i][0]);render()}
@@ -1097,11 +1178,11 @@ function doInstall(){if(!ip)return;ip.prompt();ip.userChoice.finally(()=>{ip=nul
 /* ---------- unfinished invoice survives the phone closing the app ----------
    Low-memory Android phones close apps in the background. The draft is saved when the app is hidden and offered again on Home. */
 const DK='qi-draft';
-const draftHas=()=>Boolean(draft&&((draft.c||'').trim()||(draft.ph||'').trim()||Object.keys(draft.q||{}).length||draft.fee||draft.disc));
+const draftHas=()=>Boolean(draft&&((draft.c||'').trim()||(draft.ph||'').trim()||(draft.lines&&draft.lines.length)||(draft.mn||'').trim()||String(draft.mp||'').trim()||draft.fee||draft.disc));
 function storeDraft(){
  try{
   const u=QIC.user();if(!u)return;
-  if(draft&&!draft.editId&&draftHas())localStorage.setItem(DK,JSON.stringify({uid:u.id,t:Date.now(),d:{c:draft.c,ph:draft.ph||'',q:draft.q,p:draft.p,fee:draft.fee,disc:draft.disc,due:draft.due}}));
+  if(draft&&!draft.editId&&draftHas())localStorage.setItem(DK,JSON.stringify({uid:u.id,t:Date.now(),d:{c:draft.c,ph:draft.ph||'',lines:draft.lines,mn:draft.mn||'',mq:draft.mq||'1',mp:draft.mp||'',mItemId:draft.mItemId||null,msave:Boolean(draft.msave),fee:draft.fee,disc:draft.disc,due:draft.due}}));
   else localStorage.removeItem(DK);
  }catch(e){}
 }
@@ -1109,10 +1190,13 @@ function restoreDraft(){
  try{
   const u=QIC.user(),r=JSON.parse(localStorage.getItem(DK));
   if(!u||!r||!r.d||r.uid!==u.id||!S.setup||draft||Date.now()-r.t>7*DAY)return;
-  const d=r.d,q={},p={};
-  Object.keys(d.q||{}).forEach(k=>{const n=Math.floor(Number(d.q[k]));if(n>0&&S.items.some(x=>x.id===Number(k)))q[k]=n});
-  Object.keys(d.p||{}).forEach(k=>{const n=Number(d.p[k]);if(q[k]!=null&&Number.isFinite(n))p[k]=Math.max(0,n)});
-  draft={c:String(d.c||''),ph:String(d.ph||''),q,p,fee:d.fee==null?'':String(d.fee),disc:d.disc==null?'':String(d.disc),due:/^\d{4}-\d{2}-\d{2}$/.test(d.due||'')?d.due:dueIn(7),s:'',all:0};
+  const d=r.d,lines=[];let nextUid=1;
+  if(Array.isArray(d.lines)){
+   d.lines.forEach(l=>{if(!l||!String(l.name||'').trim())return;const q=Math.max(1,Math.floor(Number(l.qty)||1)),p=Math.max(0,Number(l.price)||0),cat=l.itemId!=null?S.items.find(x=>x.id===Number(l.itemId)):null;lines.push({uid:nextUid++,itemId:cat?cat.id:null,name:String(l.name).trim(),price:p,qty:q,customPrice:Boolean(cat&&l.customPrice)})});
+  }else if(d.q&&typeof d.q==='object'){
+   Object.keys(d.q).forEach(k=>{const x=S.items.find(it=>it.id===Number(k)),q=Math.floor(Number(d.q[k]));if(x&&q>0){const cp=d.p&&Number.isFinite(Number(d.p[k]));lines.push({uid:nextUid++,itemId:x.id,name:x.name,price:cp?Math.max(0,Number(d.p[k])):x.price,qty:q,customPrice:Boolean(cp&&Number(d.p[k])!==x.price)})}});
+  }
+  draft={c:String(d.c||''),ph:String(d.ph||''),lines,nextUid,mn:String(d.mn||''),mq:String(d.mq??'1'),mp:String(d.mp||''),mItemId:d.mItemId!=null?Number(d.mItemId):null,msave:Boolean(d.msave),fee:d.fee==null?'':String(d.fee),disc:d.disc==null?'':String(d.disc),due:/^\d{4}-\d{2}-\d{2}$/.test(d.due||'')?d.due:dueIn(7),s:'',all:0};
   if(!draftHas())draft=null;
  }catch(e){}
 }
