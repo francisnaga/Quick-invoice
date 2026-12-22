@@ -45,6 +45,7 @@ main.noav{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)} /* screen
 @keyframes in{from{opacity:0}to{opacity:1}}
 h1{font-size:clamp(1.75rem,7vw,2.1rem);font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:0;text-wrap:balance}
 .pghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 16px}
+.payrow{padding:6px 0;border-top:1px solid var(--bd);min-height:52px}.payrow:first-child{border-top:0}.payrow .lnk{margin-right:-6px}.payrow.sum{font-size:15.5px}
 .sec{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin:24px 6px 8px}
 .mu{color:var(--mu);font-size:14px}.sm{font-size:12.5px}
 .grow{flex:1;min-width:0}.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -64,7 +65,7 @@ input,textarea{display:block;width:100%;max-width:100%;min-width:0;padding:12px 
 .datebox{display:flex;align-items:center;width:100%;max-width:100%;min-width:0;border-radius:12px;background:var(--fill);overflow:hidden}
 .datebox:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--ac2) 22%,transparent)}
 .datebox:has(input[aria-invalid=true]){box-shadow:0 0 0 1.5px var(--bad)}
-.card .datebox input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;min-height:48px;padding:12px 14px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;line-height:22px}
+.card .datebox input[type=date],#dlg .datebox input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;min-height:48px;padding:12px 14px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;line-height:22px}
 input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:22px}
 input::placeholder,textarea::placeholder{color:var(--mu);opacity:1}
 input:focus,textarea:focus{border-color:var(--ac2);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac2) 22%,transparent)}
@@ -102,6 +103,7 @@ button.syncpill{min-height:44px;color:var(--tx)}button.syncpill::before{backgrou
 .av{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;background:color-mix(in srgb,var(--ac) 12%,var(--bg));color:var(--ac2)}
 .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--fill);color:var(--mu)}
 .pill.paid{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.pill.part{color:color-mix(in srgb,var(--ac2) 55%,var(--tx));background:color-mix(in srgb,var(--ac2) 14%,var(--card))}
 .pill.over{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
 .note{display:flex;flex-direction:column;gap:6px;padding:14px 16px}.note b{font-size:15.5px}
 
@@ -145,6 +147,7 @@ button.syncpill{min-height:44px;color:var(--tx)}button.syncpill::before{backgrou
 .px-doc{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid var(--bd)}
 .paper h2.px-title{margin:0;font:italic 500 38px/.92 Cormorant,Georgia,serif;letter-spacing:-.01em;color:var(--tx)}
 .px-no{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--acd)}
+.px-stamp.part{border-color:var(--ac);background:var(--wash);color:var(--ac)}
 .px-stamp{display:inline-block;padding:3px 9px;border:1.5px solid var(--ok);border-radius:4px;background:#edf7f1;color:var(--ok);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-2deg)}
 .px-body{padding:0 20px 26px}
 .px-lbl{display:block;margin-bottom:4px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--acd)}
@@ -241,9 +244,30 @@ const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CURRENCIES=[['₦','NGN','en-NG','234'],['₵','GHS','en-GH','233'],['KSh','KES','en-KE','254'],['$','USD','en-US','1'],['£','GBP','en-GB','44'],['€','EUR','en-IE','353']];
 const curInfo=()=>{const c=(typeof S!=='undefined'&&S&&S.biz&&S.biz.cur)||'NGN';const f=CURRENCIES.find(x=>x[1]===c)||CURRENCIES[0];return{sym:f[0],code:f[1],loc:f[2],dial:f[3]}};
-const fmt=n=>{const c=curInfo();return c.sym+Number(n||0).toLocaleString(c.loc)};
+const fmt=n=>{const c=curInfo(),v=Number(n||0);return c.sym+v.toLocaleString(c.loc,Number.isInteger(v)?undefined:{minimumFractionDigits:2,maximumFractionDigits:2})};
 const tot=i=>Math.max(0,(i.lines||[]).reduce((a,l)=>a+(Number(l.price)||0)*(Number(l.qty)||0),0)+(Number(i.fee)||0)-(Number(i.disc)||0));
 const sum=a=>a.reduce((s,i)=>s+tot(i),0);
+/* Part payments. An invoice keeps a list of payments (pay: id, amount a, date d). Paid amount, balance and
+   the paid flag are always worked out from that list by settle(), so they can never disagree.
+   px lists the ids of removed payments, so a removal survives merging with another phone. */
+const r2=n=>Math.round((Number(n)||0)*100)/100;
+const pays=i=>Array.isArray(i&&i.pay)?i.pay:[];
+const paidAmt=i=>r2(pays(i).reduce((a,p)=>a+(Number(p.a)||0),0));
+const bal=i=>r2(Math.max(0,tot(i)-paidAmt(i)));
+const sumBal=a=>r2(a.reduce((s,i)=>s+bal(i),0));
+const isPart=i=>!i.paid&&paidAmt(i)>0;
+const sortPay=a=>a.slice().sort((x,y)=>(x.d||'').localeCompare(y.d||'')||String(x.id).localeCompare(String(y.id)));
+function settle(i){
+ const a=paidAmt(i);i.paid=a>0&&a>=tot(i);
+ const ds=pays(i).map(p=>p.d).filter(Boolean).sort();
+ i.paidOn=i.paid?(ds[ds.length-1]||iso(new Date())):null;return i;
+}
+const newPid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function mergePay(w,o){
+ const px=[...new Set([...(w.px||[]),...(o.px||[])])].slice(-200),gone=new Set(px),m=new Map();
+ [...pays(w),...pays(o)].forEach(p=>{if(!gone.has(p.id)&&!m.has(p.id))m.set(p.id,p)});
+ return settle({...w,pay:sortPay([...m.values()]),px});
+}
 const pad=n=>String(n).padStart(4,'0');
 const invNo=n=>((typeof S!=='undefined'&&S&&S.biz&&S.biz.pfx)||'')+pad(n);
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); /* local date, not UTC */
@@ -300,8 +324,16 @@ function sanitizeState(d,strict){
   let id=Math.floor(Number(i.id));if(!Number.isFinite(id)||id<=0||seenV.has(id))id=nextV;
   seenV.add(id);if(id>=nextV)nextV=id+1;
   const no=Math.max(1,Math.floor(Number(i.no)||1));if(no>maxNo)maxNo=no;
-  const paid=Boolean(i.paid);
-  return{id,no,c:str(i.c).trim(),ph:str(i.ph).trim(),lines,fee:num(i.fee,0),disc:num(i.disc,0),due:dt(i.due),date:dt(i.date)||iso(new Date()),paid,paidOn:paid?(dt(i.paidOn)||iso(new Date())):null,u:num(i.u,0)};
+  const base={id,no,c:str(i.c).trim(),ph:str(i.ph).trim(),lines,fee:num(i.fee,0),disc:num(i.disc,0),due:dt(i.due),date:dt(i.date)||iso(new Date()),paid:false,paidOn:null,u:num(i.u,0)};
+  const cleanId=(v,k)=>String(v==null||v===''?'x'+k:v).replace(/[^\w-]/g,'').slice(0,40)||('x'+k);
+  const px=[...new Set((Array.isArray(i.px)?i.px:[]).map((v,k)=>cleanId(v,k)))].slice(-200);
+  let pay;
+  if(Array.isArray(i.pay)){
+   const seen=new Set();
+   pay=i.pay.filter(p=>p&&typeof p==='object'&&Number(p.a)>0).map((p,k)=>({id:cleanId(p.id,k),a:r2(p.a),d:dt(p.d)||base.date})).filter(p=>!px.includes(p.id)&&!seen.has(p.id)&&seen.add(p.id)).slice(0,200);
+  }else if(i.paid&&tot(base)>0)pay=[{id:'m',a:tot(base),d:dt(i.paidOn)||base.date}]; /* an invoice saved before part payments */
+  else pay=[];
+  return settle({...base,pay,px});
  }).filter(Boolean);
  const theme=['light','dark','auto'].includes(d.theme)?d.theme:'light';
  const tomb=(Array.isArray(d.tomb)?d.tomb:[]).filter(t=>t&&typeof t.k==='string'&&/^[it]\d+$/.test(t.k)).map(t=>({k:t.k,u:num(t.u,0)}));
@@ -354,7 +386,7 @@ function stamp(){
 function merge(L,R){
  const tomb=new Map();
  [...(R.tomb||[]),...(L.tomb||[])].forEach(t=>{const o=tomb.get(t.k);if(!o||t.u>o.u)tomb.set(t.k,t)});
- const uni=(a,b,p)=>{const m=new Map();[...a,...b].forEach(r=>{const o=m.get(r.id);if(!o||(r.u||0)>(o.u||0))m.set(r.id,r)});return[...m.values()].filter(r=>{const t=tomb.get(p+r.id);return!t||t.u<(r.u||0)}).sort((x,y)=>x.id-y.id)};
+ const uni=(a,b,p)=>{const m=new Map();[...a,...b].forEach(r=>{const o=m.get(r.id);if(!o)m.set(r.id,r);else{const w=(r.u||0)>(o.u||0)?r:o,l=w===r?o:r;m.set(r.id,p==='i'?mergePay(w,l):w)}});return[...m.values()].filter(r=>{const t=tomb.get(p+r.id);return!t||t.u<(r.u||0)}).sort((x,y)=>x.id-y.id)};
  const invoices=uni(L.invoices,R.invoices,'i');
  const byName=new Map();
  uni(L.items,R.items,'t').forEach(r=>{const k=r.name.toLowerCase(),o=byName.get(k);if(!o||(r.u||0)>(o.u||0))byName.set(k,r)});
@@ -506,7 +538,7 @@ const ic=(k,on)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const TITLES={home:'Home',new:'New invoice',items:'Items',set:'Settings',inv:'Invoice'};
 const isOver=i=>!i.paid&&/^\d{4}-\d{2}-\d{2}$/.test(i.due||'')&&i.due<iso(new Date());
 const overDays=i=>isOver(i)?Math.max(1,Math.round((new Date(iso(new Date())+'T12:00:00')-new Date(i.due+'T12:00:00'))/DAY)):0;
-const status=i=>i.paid?['paid','Paid']:(isOver(i)?['over','Overdue']:['','Unpaid']);
+const status=i=>i.paid?['paid','Paid']:(isOver(i)?['over','Overdue']:(paidAmt(i)>0?['part','Part paid']:['','Unpaid']));
 const usage=()=>{const m={};S.invoices.forEach(i=>i.lines.forEach(l=>m[l.name]=(m[l.name]||0)+1));return m};
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -600,7 +632,7 @@ function snooze(k,d){S['snooze'+k]=Date.now()+d*DAY;save();render()}
 function home(){
  const today=iso(new Date()),mo=today.slice(0,7);
  const unpaid=S.invoices.filter(i=>!i.paid),over=unpaid.filter(isOver);
- const got=sum(S.invoices.filter(i=>i.paid&&(i.paidOn||'').slice(0,7)===mo));
+ const got=r2(S.invoices.flatMap(pays).filter(p=>(p.d||'').slice(0,7)===mo).reduce((a,p)=>a+p.a,0));
  let list=S.invoices.slice().reverse();
  if(filter==='unpaid')list=unpaid.slice().sort((a,b)=>isOver(b)-isOver(a)||(a.due||'9999').localeCompare(b.due||'9999'));
  if(filter==='paid')list=list.filter(i=>i.paid);
@@ -608,19 +640,20 @@ function home(){
  if(qh)list=list.filter(i=>i.c.toLowerCase().includes(qh)||invNo(i.no).toLowerCase().includes(qh));
  const totalMatches=list.length,shown=list.slice(0,homeLim),rem=totalMatches-shown.length;
  const nd=nudge();
- const none=qh?`No invoices match “${esc(qHome.trim())}”.`:{all:'No invoices yet. Tap New invoice to create your first one.',unpaid:'No unpaid invoices. Everything you have sent has been paid.',paid:'No paid invoices yet. Mark an invoice as paid once the money arrives.'}[filter];
+ const none=qh?`No invoices match “${esc(qHome.trim())}”.`:{all:'No invoices yet. Tap New invoice to create your first one.',unpaid:'No unpaid invoices. Everything you have sent has been paid.',paid:'No paid invoices yet. Record a payment once the money arrives.'}[filter];
  const subMeta=i=>{
   const d=overDays(i);
   if(i.paid)return `Paid ${ndt(i.paidOn)} • #${invNo(i.no)}`;
-  if(d)return `${d}d overdue • #${invNo(i.no)}`;
+  if(d)return `${d}d overdue${paidAmt(i)?' • '+fmt(paidAmt(i))+' paid':''} • #${invNo(i.no)}`;
+  if(paidAmt(i))return `${fmt(paidAmt(i))} of ${fmt(tot(i))} paid • #${invNo(i.no)}`;
   return `${nice(i.date)} • #${invNo(i.no)}`;
  };
- const row=i=>{const[c,l]=status(i),ini=([...String(i.c||'').trim()][0]||'•').toUpperCase();return `<button type="button" class="inv" onclick="openInv(${i.id})"><span class="av" aria-hidden="true">${esc(ini)}</span><span class="grow"><b class="t">${esc(i.c)}</b><span class="mu sm">${subMeta(i)}</span></span><span class="amt"><b>${fmt(tot(i))}</b><span class="pill ${c}">${l}</span></span></button>`};
+ const row=i=>{const[c,l]=status(i),ini=([...String(i.c||'').trim()][0]||'•').toUpperCase();return `<button type="button" class="inv" onclick="openInv(${i.id})"><span class="av" aria-hidden="true">${esc(ini)}</span><span class="grow"><b class="t">${esc(i.c)}</b><span class="mu sm">${subMeta(i)}</span></span><span class="amt"><b>${fmt(i.paid?tot(i):bal(i))}</b><span class="pill ${c}">${l}</span></span></button>`};
  return `<div class="pghead"><h1>${esc(S.biz.name.trim()||'My Business')}</h1></div>
  <div id="syncpill">${pillHtml()}</div>
- <section class="hero" aria-label="Summary"><div class="mu sm">Waiting to be paid</div><div class="n">${fmt(sum(unpaid))}</div>
+ <section class="hero" aria-label="Summary"><div class="mu sm">Waiting to be paid</div><div class="n">${fmt(sumBal(unpaid))}</div>
  <div class="hero-meta"><div class="mu sm">Paid this month: <b style="color:var(--tx)">${fmt(got)}</b></div>
- ${over.length?`<button type="button" class="overlink" onclick="filter='unpaid';homeLim=30;render()">${fmt(sum(over))} overdue (${over.length})</button>`:''}</div></section>
+ ${over.length?`<button type="button" class="overlink" onclick="filter='unpaid';homeLim=30;render()">${fmt(sumBal(over))} overdue (${over.length})</button>`:''}</div></section>
  <button type="button" class="btn" onclick="go('new')">New invoice</button>
  ${nd?`<div style="margin-top:12px">${nd}</div>`:''}
  <div class="seg" role="group" aria-label="Show invoices">${[['all','All'],['unpaid',unpaid.length?`Unpaid (${unpaid.length})`:'Unpaid'],['paid','Paid']].map(([f,l])=>`<button type="button" data-fk="f-${f}" aria-pressed="${filter===f}" onclick="filter='${f}';homeLim=30;render()">${l}</button>`).join('')}</div>
@@ -822,7 +855,9 @@ function create(){
   const idx=S.invoices.findIndex(x=>x.id===draft.editId);
   if(idx>=0){
    const old=S.invoices[idx];
-   S.invoices[idx]={...old,c:draft.c.trim(),ph:(draft.ph||'').trim(),lines,fee,disc,due:draft.due};
+   const upd={...old,c:draft.c.trim(),ph:(draft.ph||'').trim(),lines,fee,disc,due:draft.due};
+   if(tot(upd)<paidAmt(old))return fail('e-x',`${fmt(paidAmt(old))} has already been paid on this invoice, so the total can’t be lower than that.`,'disc');
+   S.invoices[idx]=settle(upd);
    save();draft=null;openInv(old.id);toast('Invoice updated');return;
   }
  }
@@ -831,20 +866,27 @@ function create(){
 }
 
 /* ---------- invoice ---------- */
+function payRows(i){
+ const pl=sortPay(pays(i));if(!pl.length||(i.paid&&pl.length===1))return[];
+ const rows=[['Invoice total',fmt(tot(i))]];let list=pl;
+ if(pl.length>6){const old=pl.slice(0,pl.length-5);rows.push([`Earlier payments (${old.length})`,'−'+fmt(r2(old.reduce((a,p)=>a+p.a,0)))]);list=pl.slice(-5)}
+ list.forEach(p=>rows.push(['Paid '+ndt(p.d),'−'+fmt(p.a)]));return rows;
+}
 function text(i){
  const b=S.biz,no=invNo(i.no),d=overDays(i);
  const header=i.paid?`RECEIPT • Invoice #${no}`:`Invoice #${no}`;
  const dueLine=i.paid?`Status: PAID IN FULL (${ndt(i.paidOn)})`:(d?`Due: ${ndt(i.due)} (Overdue by ${d} ${d===1?'day':'days'})`:`Due: ${ndt(i.due)}`);
- const totLbl=i.paid?'TOTAL PAID: ':'TOTAL DUE: ';
- return [b.name,header,'To: '+i.c,'',...i.lines.map(l=>`${l.qty} x ${l.name} @ ${fmt(l.price)} = ${fmt(l.price*l.qty)}`),i.fee?'Delivery: '+fmt(i.fee):'',i.disc?'Discount: -'+fmt(i.disc):'',totLbl+fmt(tot(i)),dueLine,'',(!i.paid&&b.bank)?'Please pay to:\n'+b.bank:'',b.note||'Thank you for your business'].filter((x,k,a)=>x!==''||a[k-1]!=='').join('\n');
+ const totLbl=i.paid?'TOTAL PAID: ':(isPart(i)?'BALANCE DUE: ':'TOTAL DUE: ');
+ return [b.name,header,'To: '+i.c,'',...i.lines.map(l=>`${l.qty} x ${l.name} @ ${fmt(l.price)} = ${fmt(l.price*l.qty)}`),i.fee?'Delivery: '+fmt(i.fee):'',i.disc?'Discount: -'+fmt(i.disc):'',...payRows(i).map(([a,v])=>a+': '+v),totLbl+fmt(i.paid?tot(i):bal(i)),dueLine,'',(!i.paid&&b.bank)?'Please pay to:\n'+b.bank:'',b.note||'Thank you for your business'].filter((x,k,a)=>x!==''||a[k-1]!=='').join('\n');
 }
 function shareCaption(i){
  const b=S.biz,no=invNo(i.no),d=overDays(i);
  if(i.paid)return `Payment receipt for Invoice #${no} from ${b.name} — ${fmt(tot(i))}, paid on ${ndt(i.paidOn)}.`;
- if(d)return `Reminder: Invoice #${no} from ${b.name} for ${fmt(tot(i))} was due on ${ndt(i.due)} (${d} ${d===1?'day':'days'} overdue).`;
- return `Invoice #${no} from ${b.name}, ${fmt(tot(i))}, due ${ndt(i.due)}.`;
+ const owed=isPart(i)?`balance of ${fmt(bal(i))} (${fmt(paidAmt(i))} of ${fmt(tot(i))} paid)`:fmt(tot(i));
+ if(d)return `Reminder: Invoice #${no} from ${b.name}, ${owed}, was due on ${ndt(i.due)} (${d} ${d===1?'day':'days'} overdue).`;
+ return `Invoice #${no} from ${b.name}, ${owed}, due ${ndt(i.due)}.`;
 }
-function reminder(i){const b=S.biz,d=overDays(i);return `Hello ${i.c}, a gentle reminder that invoice #${invNo(i.no)} for ${fmt(tot(i))} was due ${d?`${d} ${d===1?'day':'days'} ago on `:'on '}${ndt(i.due)}.${b.bank?'\n\nPlease pay to:\n'+b.bank:''}\n\nThank you.\n${b.name}`}
+function reminder(i){const b=S.biz,d=overDays(i);return `Hello ${i.c}, a gentle reminder that invoice #${invNo(i.no)} ${isPart(i)?`has a balance of ${fmt(bal(i))} (${fmt(paidAmt(i))} of ${fmt(tot(i))} paid), which`:`for ${fmt(tot(i))}`} was due ${d?`${d} ${d===1?'day':'days'} ago on `:'on '}${ndt(i.due)}.${b.bank?'\n\nPlease pay to:\n'+b.bank:''}\n\nThank you.\n${b.name}`}
 function brandHtml(b,ph){
  const lg=safeLogo(b.logo),nm=String(b.name||ph||'').trim()||'My Business',ini=nm.split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]||'').join('').toUpperCase()||'•',
  sub=[b.phone,b.email].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
@@ -861,22 +903,24 @@ const ndt=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?nice(d):'—';
 function invView(){
  const i=S.invoices.find(x=>x.id===openId);if(!i){view='home';return home()}
  const b=S.biz,[c,l]=status(i),d=overDays(i),sub=i.lines.reduce((a,x)=>a+x.price*x.qty,0),num=wa(i.ph),pay=payBox(b,true),noStr=invNo(i.no);
- const picLabel=i.paid?'Send receipt':'Send picture';
+ const picLabel=i.paid?'Send receipt':'Send picture',pr=payRows(i),pl=sortPay(pays(i));
  return `<div class="topbar noprint"><button type="button" class="btn g s" onclick="go('home')">‹ Back</button><span class="pill ${c}">${i.paid?`Paid • ${ndt(i.paidOn)}`:(d?`Overdue ${d}d • due ${ndt(i.due)}`:`${l} • due ${ndt(i.due)}`)}</span></div>
  <h1 class="sr">Invoice #${esc(noStr)} for ${esc(i.c)}</h1>
  <div class="actbar noprint"><button type="button" class="btn" id="shbtn" onclick="shareInv(${i.id})">${picLabel}</button><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(text(i))}">Send text</a><button type="button" class="btn g act-copy" onclick="copyT(${i.id})">Copy</button></div>
  <article class="paper" aria-label="Invoice preview">
- <div class="px-head">${brandHtml(b)}<div class="px-doc"><h2 class="px-title">${i.paid?'Receipt':'Invoice'}</h2><div class="px-no"><span>No. ${esc(noStr)}</span>${i.paid?'<span class="px-stamp">Paid</span>':''}</div></div></div>
+ <div class="px-head">${brandHtml(b)}<div class="px-doc"><h2 class="px-title">${i.paid?'Receipt':'Invoice'}</h2><div class="px-no"><span>No. ${esc(noStr)}</span>${i.paid?'<span class="px-stamp">Paid</span>':isPart(i)?'<span class="px-stamp part">Part paid</span>':''}</div></div></div>
  <div class="px-body">
  <div class="px-info"><div class="w"><span class="px-lbl">Billed to</span><div class="px-cust">${esc(i.c)}</div>${i.ph?`<p>${esc(i.ph)}</p>`:''}</div><div><span class="px-lbl">Issued</span><p>${ndt(i.date)}</p></div><div><span class="px-lbl">Due</span><p>${ndt(i.due)}</p></div>${i.paid?`<div><span class="px-lbl">Paid on</span><p>${ndt(i.paidOn)}</p></div>`:''}</div>
  <table class="px-tbl"><caption class="sr">Line items</caption><thead><tr><th scope="col">Description</th><th scope="col" class="c">Qty</th><th scope="col" class="r">Amount</th></tr></thead>
  <tbody>${i.lines.map(x=>`<tr><td class="n">${esc(x.name)}${x.qty>1?`<small>${fmt(x.price)} each</small>`:''}</td><td class="c">${esc(x.qty)}</td><td class="r">${fmt(x.price*x.qty)}</td></tr>`).join('')}</tbody></table>
  ${i.fee||i.disc?`<div class="px-adj"><div><span>Subtotal</span><span>${fmt(sub)}</span></div>${i.fee?`<div><span>Delivery</span><span>${fmt(i.fee)}</span></div>`:''}${i.disc?`<div><span>Discount</span><span>−${fmt(i.disc)}</span></div>`:''}</div>`:''}
- <div class="px-total${i.paid?' is-paid':''}"><span class="px-lbl">${i.paid?'Paid in full':'Total due'}</span><b>${fmt(tot(i))}</b></div>
+ ${pr.length?`<div class="px-adj">${pr.map(([a,v])=>`<div><span>${esc(a)}</span><span>${esc(v)}</span></div>`).join('')}</div>`:''}
+ <div class="px-total${i.paid?' is-paid':''}"><span class="px-lbl">${i.paid?'Paid in full':(isPart(i)?'Balance due':'Total due')}</span><b>${fmt(i.paid?tot(i):bal(i))}</b></div>
  ${!i.paid?`<div class="px-pay"><span class="px-lbl">Payment details</span>${pay||`<button type="button" class="btn g s noprint" onclick="go('set')">Add your bank details</button>`}</div>`:''}
  ${b.note?`<div class="px-note">${esc(b.note)}</div>`:''}
  <div class="px-footmeta">${i.paid?'Receipt':'Invoice'} #${esc(noStr)} • ${esc(curInfo().code)}</div></div></article>
- <div class="gap noprint">${i.paid?`<button type="button" class="btn g" data-fk="pay-btn" onclick="unpaidAsk(${i.id})">Mark as unpaid</button>`:`${c==='over'?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(reminder(i))}">Send payment reminder</a>`:''}<button type="button" class="btn" data-fk="pay-btn" onclick="payAsk(${i.id})">Mark as paid</button>`}
+ ${pl.length?`<h2 class="sec noprint">Payments</h2><div class="card noprint">${pl.map(p=>`<div class="row payrow"><span><b>${fmt(p.a)}</b><span class="mu sm" style="display:block">${ndt(p.d)}</span></span><button type="button" class="lnk" aria-label="Remove the ${esc(fmt(p.a))} payment from ${esc(ndt(p.d))}" onclick="delPayAsk(${i.id},'${esc(p.id)}')">Remove</button></div>`).join('')}<div class="row payrow sum"><span>${i.paid?'Paid in full':'Balance due'}</span><b>${fmt(bal(i))}</b></div></div>${paidAmt(i)>tot(i)?`<p class="mu sm noprint" style="margin:8px 6px 0">You have recorded ${fmt(r2(paidAmt(i)-tot(i)))} more than this invoice total. If a payment was entered twice, remove one.</p>`:''}`:''}
+ <div class="gap noprint">${i.paid?`<button type="button" class="btn g" data-fk="pay-btn" onclick="unpaidAsk(${i.id})">Mark as unpaid</button>`:`${c==='over'?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(reminder(i))}">Send payment reminder</a>`:''}${isPart(i)?`<button type="button" class="btn" data-fk="pay-btn" onclick="payDlg(${i.id})">Record payment</button><button type="button" class="btn g" onclick="payAsk(${i.id})">Mark balance as paid</button>`:`<button type="button" class="btn" data-fk="pay-btn" onclick="payAsk(${i.id})">Mark as paid</button><button type="button" class="btn g" onclick="payDlg(${i.id})">Record part payment</button>`}`}
  <div class="actgrid"><button type="button" class="btn g" onclick="editInv(${i.id})">Edit</button><button type="button" class="btn g" onclick="dupInv(${i.id})">Duplicate</button><button type="button" class="btn g" onclick="window.print()">Print / PDF</button></div>
  <button type="button" class="btn d" onclick="delAsk(${i.id})">Delete invoice</button></div>`;
 }
@@ -888,17 +932,47 @@ function loadDraftFrom(i,editMode){
 }
 function editInv(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;loadDraftFrom(i,true);go('new')}
 function dupInv(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;loadDraftFrom(i,false);go('new');toast('Copied into a new invoice')}
-function unpaidAsk(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;confirmBox(`Mark invoice #${invNo(i.no)} as unpaid again?`,'Mark as unpaid','Cancel',()=>setPaid(id,false))}
+function unpaidAsk(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;confirmBox(`Mark invoice #${invNo(i.no)} as unpaid again? ${pays(i).length>1?'All '+pays(i).length+' recorded payments will be removed.':'The recorded payment will be removed.'}`,'Mark as unpaid','Cancel',()=>setPaid(id,false))}
 function delAsk(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;confirmBox(`Delete invoice #${invNo(i.no)} for ${i.c}? This can’t be undone.`,'Delete invoice','Keep invoice',()=>delInv(id),1)}
-function payAsk(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;confirmBox(`Mark invoice #${invNo(i.no)} for ${i.c} (${fmt(tot(i))}) as paid? Only do this once the money is in your account.`,'Mark as paid','Not yet',()=>setPaid(id,true))}
-function setPaid(id,v){const i=S.invoices.find(x=>x.id===id);if(!i)return;i.paid=v;i.paidOn=v?iso(new Date()):null;save();render();toast(v?'Marked as paid':'Marked as unpaid')}
+function payAsk(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;confirmBox(isPart(i)?`Mark the ${fmt(bal(i))} balance on invoice #${invNo(i.no)} for ${i.c} as paid? Only do this once the money is in your account.`:`Mark invoice #${invNo(i.no)} for ${i.c} (${fmt(tot(i))}) as paid? Only do this once the money is in your account.`,'Mark as paid','Not yet',()=>setPaid(id,true))}
+function setPaid(id,v){
+ const i=S.invoices.find(x=>x.id===id);if(!i)return;
+ if(v){if(bal(i)>0)addPay(id,bal(i),iso(new Date()));return}
+ i.px=[...(i.px||[]),...pays(i).map(p=>p.id)].slice(-200);i.pay=[];settle(i);save();render();toast('Marked as unpaid');
+}
+function addPay(id,a,d){
+ const i=S.invoices.find(x=>x.id===id);if(!i)return;
+ const p={id:newPid(),a:r2(a),d};i.pay=[...pays(i),p];settle(i);save();render();
+ toast(i.paid?`Paid in full. ${fmt(p.a)} recorded.`:`${fmt(p.a)} recorded. Balance ${fmt(bal(i))}.`,'Undo',()=>rmPay(id,p.id,1));
+}
+function rmPay(id,pid,quiet){
+ const i=S.invoices.find(x=>x.id===id);if(!i||!pays(i).some(p=>p.id===pid))return;
+ i.pay=pays(i).filter(p=>p.id!==pid);i.px=[...(i.px||[]),pid].slice(-200);settle(i);save();render();if(!quiet)toast('Payment removed');
+}
+function delPayAsk(id,pid){const i=S.invoices.find(x=>x.id===id),p=i&&pays(i).find(x=>x.id===pid);if(!p)return;confirmBox(`Remove the ${fmt(p.a)} payment from ${ndt(p.d)}? The balance on invoice #${invNo(i.no)} will go back up.`,'Remove payment','Keep payment',()=>rmPay(id,pid),1)}
+function payDlg(id){
+ const i=S.invoices.find(x=>x.id===id);if(!i)return;const b=bal(i),today=iso(new Date());
+ dlg(`<form onsubmit="event.preventDefault();payGo(${id})" novalidate><h1 class="dh" id="dh">Record a payment</h1><p class="mu" style="margin:0 0 4px">Invoice #${esc(invNo(i.no))} for ${esc(i.c)}. Balance ${fmt(b)}.</p>
+ <label for="pa-amt">Amount received (${esc(curInfo().sym)})</label><input id="pa-amt" type="number" inputmode="decimal" min="0" step="any" value="${b}" aria-describedby="e-pa" oninput="clr('e-pa','pa-amt')" autofocus>
+ <label for="pa-d">Date received</label><div class="datebox"><input id="pa-d" type="date" value="${today}" max="${today}" aria-describedby="e-pa" onchange="clr('e-pa','pa-d')"></div>
+ <div class="err" id="e-pa" role="alert" hidden></div>
+ <div class="gap"><button type="submit" class="btn">Record payment</button><button type="button" class="btn g" onclick="closeDlg()">Cancel</button></div></form>`);
+}
+function payGo(id){
+ const i=S.invoices.find(x=>x.id===id);if(!i)return;
+ const a=r2($('#pa-amt').value),d=$('#pa-d').value||iso(new Date()),b=bal(i);
+ if(!(a>0))return fail('e-pa','Enter the amount you received.','pa-amt');
+ if(a>b)return fail('e-pa',`That is more than the balance of ${fmt(b)}.`,'pa-amt');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>iso(new Date()))return fail('e-pa','Choose today or an earlier date.','pa-d');
+ closeDlg();addPay(id,a,d);
+}
 function delInv(id){S.invoices=S.invoices.filter(x=>x.id!==id);save();go('home');toast('Invoice deleted')}
 function copyT(id){const i=S.invoices.find(x=>x.id===id);if(!i)return;copyText(text(i),()=>toast('Copied. Paste it anywhere.'),()=>toast('Couldn’t copy. Use Send picture instead.'))}
 
 /* ---------- invoice as an image (so the brand reaches the customer) ---------- */
 /* Mirrors the bespoke warm-paper editorial sheet. Two passes: H=0 measures, then H>0 draws. */
 function paint(g,i,H,logo){
- const b=S.biz,W=1080,P=72,AC=hexRgb(b.color),css=c=>'rgb('+c.join(',')+')',
+ const part=isPart(i),b=S.biz,W=1080,P=72,AC=hexRgb(b.color),css=c=>'rgb('+c.join(',')+')',
   ACD=css(mix(AC,[0,0,0],.22)),ACC=css(AC),SEAL_BG=css(mix(AC,[252,251,247],.92)),SEAL_BD=css(mix(AC,[213,207,194],.68)),
   WASH=css(mix(AC,[245,242,234],.94)),SLIP=css(mix(AC,[247,244,236],.965)),
   INK='#161614',MU='#5f5b53',LN='#e6e1d6',OK='#15693b',OK_BG='#edf7f1',PAPER='#fcfbf7';
@@ -954,12 +1028,13 @@ function paint(g,i,H,logo){
  /* document title & number */
  if(H){
   txt(i.paid?'Receipt':'Invoice',P,y+74,102,500,INK,'left',SERIF,1);
-  txt('NO. '+invNo(i.no),W-P,y+(i.paid?22:64),26,600,ACD,'right',F,0,'2.8px');
-  if(i.paid){
-   g.save();g.translate(W-P-72,y+64);g.rotate(-0.035);
-   g.fillStyle=OK_BG;rr(-72,-21,144,42,8);g.fill();
-   g.strokeStyle=OK;g.lineWidth=3;rr(-72,-21,144,42,8);g.stroke();
-   txt('PAID',0,8,23,700,OK,'center',F,0,'3.2px');
+  txt('NO. '+invNo(i.no),W-P,y+(i.paid||part?22:64),26,600,ACD,'right',F,0,'2.8px');
+  if(i.paid||part){
+   const sw=i.paid?144:214,sc=i.paid?OK:ACD,sb=i.paid?OK_BG:WASH;
+   g.save();g.translate(W-P-sw/2,y+64);g.rotate(-0.035);
+   g.fillStyle=sb;rr(-sw/2,-21,sw,42,8);g.fill();
+   g.strokeStyle=sc;g.lineWidth=3;rr(-sw/2,-21,sw,42,8);g.stroke();
+   txt(i.paid?'PAID':'PART PAID',0,8,23,700,sc,'center',F,0,'3.2px');
    g.restore();
   }
  }
@@ -996,18 +1071,19 @@ function paint(g,i,H,logo){
  const sub=i.lines.reduce((a,x)=>a+x.price*x.qty,0);
  const tr=(a,v)=>{if(H){txt(a,P,y+28,29,400,MU);txt(v,W-P,y+28,29,500,INK,'right')}y+=44};
  if(i.fee||i.disc){tr('Subtotal',fmt(sub));if(i.fee)tr('Delivery',fmt(i.fee));if(i.disc)tr('Discount','−'+fmt(i.disc));y+=10}
+ const pr=payRows(i);if(pr.length){pr.forEach(([a,v])=>tr(a,v));y+=10}
 
  /* total strip */
  y+=8;
  if(H){
-  const totStr=fmt(tot(i)),totSz=fitSz(totStr,80,42,700,W-2*P-320,F,0,'-2px');
+  const totStr=fmt(i.paid?tot(i):bal(i)),totSz=fitSz(totStr,80,42,700,W-2*P-320,F,0,'-2px');
   g.save();rr(P,y,W-2*P,152,[0,14,14,0]);g.clip();
   g.fillStyle=WASH;g.fillRect(P,y,W-2*P,152);
   g.fillStyle=INK;g.fillRect(P,y,W-2*P,4);
   g.fillStyle=LN;g.fillRect(P,y+150,W-2*P,2);
   g.fillStyle=ACC;g.fillRect(P,y,10,152);
   g.restore();
-  txt((i.paid?'PAID IN FULL':'TOTAL DUE'),P+40,y+86,23,700,i.paid?OK:INK,'left',F,0,'2.4px');
+  txt((i.paid?'PAID IN FULL':(part?'BALANCE DUE':'TOTAL DUE')),P+40,y+86,23,700,i.paid?OK:INK,'left',F,0,'2.4px');
   txt(totStr,W-P-36,y+76+totSz*.32,totSz,700,INK,'right',F,0,'-2px');
  }
  y+=152+52;
@@ -1154,10 +1230,10 @@ function settings(){
 function exportCsv(){
  if(!S.invoices.length){toast('No invoices to export yet.');return}
  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
- const rows=[['Number','Issued','Due','Customer','Phone','Status','Paid On','Currency','Subtotal','Delivery','Discount','Total','Items'].map(q).join(',')];
+ const rows=[['Number','Issued','Due','Customer','Phone','Status','Paid On','Currency','Subtotal','Delivery','Discount','Total','Paid','Balance','Items'].map(q).join(',')];
  S.invoices.forEach(i=>{
   const sub=i.lines.reduce((a,x)=>a+x.price*x.qty,0),st=status(i)[1],items=i.lines.map(l=>`${l.qty}x ${l.name} @ ${l.price}`).join('; ');
-  rows.push([invNo(i.no),i.date,i.due,i.c,i.ph,st,i.paidOn||'',curInfo().code,sub,i.fee||0,i.disc||0,tot(i),items].map(q).join(','));
+  rows.push([invNo(i.no),i.date,i.due,i.c,i.ph,st,i.paidOn||'',curInfo().code,sub,i.fee||0,i.disc||0,tot(i),paidAmt(i),bal(i),items].map(q).join(','));
  });
  try{const blob=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='quick-invoice-records-'+iso(new Date())+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Spreadsheet exported.');}
  catch(e){toast('Couldn’t export spreadsheet.')}
