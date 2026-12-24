@@ -1,4 +1,4 @@
-const V='quickinvoice-v15';
+const V='quickinvoice-v16';
 const CORE=['/','/manifest.webmanifest','/sync.js','/icon-192.png','/icon-512.png','/icon-maskable-512.png','/apple-touch-icon.png','/logo/mark.svg','/logo/favicon.svg','/fonts/Geist-Variable.woff2','/fonts/Naira-Variable.woff2','/fonts/Cormorant-Bold.woff2','/fonts/Cormorant-MediumItalic.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -15,6 +15,7 @@ self.addEventListener('fetch',e=>{
     const cache=await caches.open(V),cached=await cache.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await cache.match('/'):null);
     const net=fetch(r).then(res=>{if(res&&res.ok)cache.put(r.mode==='navigate'?'/':r,res.clone()).catch(()=>{});return res});
     if(!cached)return net;
+    net.catch(()=>{});
     try{
       return await Promise.race([net,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),1200))]);
     }catch{
