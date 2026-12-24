@@ -34,13 +34,13 @@ Set on `:root`; dark values apply when `html[data-theme=dark]`.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#f3f4f3` | `#0a0c0b` | Page |
-| `--card` | `#ffffff` | `#141817` | Cards, dialogs, inputs on page |
-| `--tx` | `#0e1110` | `#f1f3f2` | Text, primary button |
-| `--mu` | `#5d6462` | `#98a19e` | Secondary text, placeholders |
-| `--bd` | 10% ink | 13% light | Borders, dividers |
-| `--ok` | `#16703f` | `#4cc38a` | Paid |
-| `--bad` | `#c4271c` | `#ff7a6e` | Overdue, delete, errors |
+| `--bg` | `#f5f5f7` | `#000` | Page |
+| `--card` | `#ffffff` | `#1c1c1e` | Cards, dialogs, inputs on page |
+| `--tx` | `#111113` | `#f5f5f7` | Text, primary button |
+| `--mu` | `#636368` | `#98989f` | Secondary text, placeholders |
+| `--bd` | 9% ink | 12% light | Borders, dividers |
+| `--ok` | `#15693b` | `#4cc38a` | Paid |
+| `--bad` | `#c4271c` | `#ff6961` | Overdue, delete, errors |
 | `--ac` | user colour | user colour | Brand bar, swatches, count badge |
 | `--on-ac` | computed | computed | Text on `--ac` (white or ink, whichever contrasts more) |
 | `--ac2` | computed | computed | Accent as text on the page (darkened or lightened until it reaches 4.5:1) |
@@ -140,7 +140,8 @@ Still worth doing by hand: a pass with TalkBack on Android and VoiceOver on iOS.
 - Accent text colour (`--ac2`) is computed against the lightest and darkest surfaces it can sit on, including accent-tinted chips, so it stays at 4.5:1 or better.
 - Theme, snooze flags and last-backup time are per phone and are not uploaded.
 - The Content-Security-Policy in `vercel.json` allows `connect-src` to the Supabase project only. Any new outside host must be added there.
-- Passwords are never stored by the app. Only the session token is kept, in `qi-auth`.- Dates use the local day, not UTC (Lagos is UTC+1; UTC dates were wrong after midnight).
+- Passwords are never stored by the app. Only the session token is kept, in `qi-auth`.
+- Dates use the local day, not UTC (Lagos is UTC+1; UTC dates were wrong after midnight).
 - After changing `index.html`, bump `V` in `sw.js` if you add precached files.
 - Fonts are cached for a year; rename the file if you replace one.
 
